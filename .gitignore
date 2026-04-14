@@ -52,3 +52,9 @@ compile_commands.json
 *creator.user*
 
 *_qmlcache.qrc
+
+# ArcGIS specific cache
+senc_cache/
+ArcGIS_Maps_SDK_Qt_200.8.1/
+build/
+build - Copy/
