@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include <QPointF>
+#include <QColor>
 
 class PlaceableObject : public QObject
 {
@@ -10,6 +11,7 @@ class PlaceableObject : public QObject
     Q_PROPERTY(QString name READ name WRITE setName NOTIFY nameChanged FINAL)
     Q_PROPERTY(int id READ id CONSTANT)
     Q_PROPERTY(QPointF currentLocation READ getCurrentLocation WRITE setCurrentLocation NOTIFY locationChanged FINAL)
+    Q_PROPERTY(QColor color READ color WRITE setColor NOTIFY colorChanged FINAL)
 public:
     explicit PlaceableObject(QObject *parent = nullptr);
     virtual ~PlaceableObject() = default;
@@ -27,16 +29,25 @@ public:
     QString name() const;
     void setName(const QString &newName);
 
+    QColor color() const { return m_color; }
+    void setColor(const QColor &newColor) {
+        if (m_color == newColor) return;
+        m_color = newColor;
+        emit colorChanged();
+    }
+
 signals:
     void locationChanged();
     void objectHasMoved(QPointF newLocation);
     void objectRemoved();
     void nameChanged();
+    void colorChanged();
 private:
     QString m_name;
     int m_id;
     static int s_nextID;
     QPointF m_currentLocation;
+    QColor m_color;
 
 };
 

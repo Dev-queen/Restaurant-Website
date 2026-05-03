@@ -11,7 +11,7 @@
 //
 
 #include "Display_s57_chart.h"
-
+#include "EnvironmentController.h"
 #include "ArcGISRuntimeEnvironment.h"
 #include "MapQuickView.h"
 #include "networkbridge.h"
@@ -25,6 +25,7 @@ using namespace Esri::ArcGISRuntime;
 
 int main(int argc, char *argv[])
 {
+    qputenv("QT_QUICK_CONTROLS_STYLE", "Basic");
     QGuiApplication app(argc, argv);
     NetworkBridge* bridge = new NetworkBridge(&app);
 
@@ -68,6 +69,8 @@ int main(int argc, char *argv[])
     qmlRegisterType<Display_s57_chart>("Esri.display_s57_chart", 1, 0, "Display_s57_chart");
     qmlRegisterUncreatableType<Watercraft>("PlaceableObjects.Watercraft", 1, 0, "Watercraft", "Interface only");
     qmlRegisterUncreatableType<NetworkBridge>("NetworkBridge.UDP", 1, 0, "NetworkBridge", "Interface only");
+
+    qmlRegisterType<EnvironmentController>("Esri.display_s57_chart", 1, 0, "EnvironmentController");
 
     // Initialize application view
     QQmlApplicationEngine engine;

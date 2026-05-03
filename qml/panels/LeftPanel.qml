@@ -14,6 +14,9 @@ ScrollView {
     property string section: "environment"
     contentWidth: availableWidth
 
+
+    property ListModel vesselListModel: ListModel {}
+
     Rectangle {
         id: backgroundRect
         implicitWidth: 320
@@ -146,19 +149,156 @@ ScrollView {
                 }
             }
 
-            Rectangle {
-                Layout.fillWidth: true; implicitHeight: 45; radius: 6; border.color: "#e2e8f0"; color: "white"
-                RowLayout {
-                    anchors.fill: parent; anchors.margins: 10
-                    Rectangle { width: 8; height: 8; radius: 4; color: "#22c55e" }
-                    Text { text: "CMA CGM ONE"; Layout.fillWidth: true; font.bold: true; font.pixelSize: 12 }
-                    Text { text: "✎"; color: "#64748b" }
+
+            Repeater {
+                            model: leftPanel.vesselListModel
+                            delegate: Rectangle {
+                                Layout.fillWidth: true
+                                implicitHeight: 45
+                                radius: 6
+                                border.color: "#e2e8f0"
+                                color: "white"
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: 10
+                                    spacing: 8
+
+                                    // Use the shipColor defined in the editor
+                                    Rectangle { width: 8; height: 8; radius: 4; color: model.shipColor || "#22c55e" }
+
+                                    // Dynamically use the ship name
+                                    Text {
+                                        text: model.shipName
+                                        Layout.fillWidth: true
+                                        font.bold: true
+                                        font.pixelSize: 12
+                                        elide: Text.ElideRight // Truncates text with "..." if the name is too long
+                                    }
+
+                                    // btn-1
+                                    Rectangle {
+                                        width: 50; height: 26; radius: 4
+                                        color: btn1Mouse.containsMouse ? "#e2e8f0" : "#f1f5f9"
+                                        border.color: "#cbd5e1"
+                                        Text { text: "Btn-1"; anchors.centerIn: parent; font.pixelSize: 10; color: "#334155"; font.bold: true }
+                                        MouseArea { id: btn1Mouse; anchors.fill: parent; hoverEnabled: true; onClicked: console.log("Btn-1 clicked for " + model.shipName) }
+                                    }
+
+                                    // btn-2
+                                    Rectangle {
+                                        width: 50; height: 26; radius: 4
+                                        color: btn2Mouse.containsMouse ? "#e2e8f0" : "#f1f5f9"
+                                        border.color: "#cbd5e1"
+                                        Text { text: "Btn-2"; anchors.centerIn: parent; font.pixelSize: 10; color: "#334155"; font.bold: true }
+                                        MouseArea { id: btn2Mouse; anchors.fill: parent; hoverEnabled: true; onClicked: console.log("Btn-2 clicked for " + model.shipName) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+
+    Component {
+            id: cameraPanel
+            ColumnLayout {
+                spacing: 15
+
+                // 2. DYNAMICALLY GENERATE ROWS FOR EACH VESSEL
+                Repeater {
+                    model: leftPanel.vesselListModel
+                    delegate: RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 5
+
+                        // Store the outer index so it doesn't get overwritten by the inner Repeater
+                        //property int shipIndex: index
+                        property string currentShipName: model.shipName
+
+                        // Ship Label
+                        Text {
+                            text: currentShipName
+                            color: "#1e293b"
+                            font.bold: true
+                            font.pixelSize: 12
+                            Layout.preferredWidth: 60 // Keeps labels perfectly aligned vertically
+                            elide: Text.ElideRight
+                        }
+
+                        // 3 Horizontal Buttons
+                        Repeater {
+                            model: ["Bridge View", "Bow View", "Stern View"]
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 30
+                                radius: 4
+                                color: camMouse.pressed ? "#cbd5e1" : (camMouse.containsMouse ? "#e2e8f0" : "#f1f5f9")
+                                border.color: "#94a3b8"
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: modelData
+                                    font.pixelSize: 9
+                                    font.bold: true
+                                    color: "#334155"
+                                }
+                                MouseArea {
+                                    id: camMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    onClicked: console.log(modelData + " clicked for " + currentShipName)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Text {
+                    text: "Elevation Control"
+                    color: "#64748b"
+                    font.pixelSize: 11
+                    Layout.topMargin: 10
+                }
+
+                // Pure QML Slider
+                Item {
+                    id: elevSlider
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 30
+                    property real value: 50
+
+                    Rectangle {
+                        width: parent.width; height: 6; radius: 3; color: "#e2e8f0"
+                        anchors.verticalCenter: parent.verticalCenter
+                        Rectangle {
+                            width: (elevSlider.value / 100) * parent.width
+                            height: parent.height; color: "#0ea5e9"; radius: 3
+                        }
+                    }
+                    Rectangle {
+                        width: 20; height: 20; radius: 10; color: "white"
+                        border.color: "#0ea5e9"; border.width: 4
+                        x: (elevSlider.value / 100) * (parent.width - width)
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onPositionChanged: (mouse) => {
+                            let pos = Math.max(0, Math.min(mouse.x, width))
+                            elevSlider.value = (pos / width) * 100
+                        }
+                    }
                 }
             }
         }
     }
 
-    Component {
+
+
+
+
+    /*Component {
         id: cameraPanel
         ColumnLayout {
             spacing: 15
@@ -216,5 +356,10 @@ ScrollView {
                 }
             }
         }
-    }
-}
+    }*/
+
+
+                // Elevation Control Remains at the bottom
+
+
+
