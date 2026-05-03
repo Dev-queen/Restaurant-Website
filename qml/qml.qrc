@@ -12,10 +12,7 @@
         <file>panels/EnvironmentPanel.qml</file>
         <file>panels/LeftPanel.qml</file>
         <file>panels/RightPanel.qml</file>
-<<<<<<< HEAD
         <file>components/NetworkBridge.qml</file>
-=======
         <file>panels/VesselProfileEditor.qml</file>
->>>>>>> 031423109c245cdc6c4effbac742550333b4f73e
     </qresource>
 </RCC>
