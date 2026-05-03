@@ -28,6 +28,8 @@ class Display_s57_chart : public QObject
 public:
     explicit Display_s57_chart(QObject *parent = nullptr);
     ~Display_s57_chart() override;
+    Q_INVOKABLE void zoomIn();
+    Q_INVOKABLE void zoomOut();
 
 
     // ── Getters ──────────────────────────────────────────────────────────────
@@ -47,7 +49,7 @@ public:
     Q_INVOKABLE QPointF screenToLocation(double x, double y);
 
     // ── Watercraft placement ──────────────────────────────────────────────────
-    Q_INVOKABLE void startPlacingWatercraft(const QString& name);
+    Q_INVOKABLE void startPlacingWatercraft(const QString& name,const QColor& color);
     Q_INVOKABLE void cancelPlacing();
     Q_INVOKABLE void updatePendingPreview(double screenX, double screenY);
     Q_INVOKABLE void updatePlacingShip(double screenX, double screenY);

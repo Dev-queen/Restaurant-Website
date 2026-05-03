@@ -125,12 +125,17 @@ Window {
         Behavior on x {
             NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
         }
+
         onAddVessleClicked: {
+                    // Open the new Editor UI instead of placing the vessel directly
+                    vesselEditorDialog.open()
+                }
+        /*onAddVessleClicked: {
             if (simView.mapModel.placingWatercraft)
                 simView.mapModel.cancelPlacing()
             else
                 simView.mapModel.startPlacingWatercraft("KVLCC2-01")
-        }
+        }*/
 
     }
 
@@ -156,6 +161,27 @@ Window {
             NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
         }
     }
+
+
+
+    VesselProfileEditor {
+            id: vesselEditorDialog
+
+            onApplyVesselRequested: function(shipName, shipType,shipColor) {
+
+                leftPanel.vesselListModel.append({ "shipName": shipName, "shipType": shipType ,"shipColor": shipColor})
+                // This runs when the blue "ADD VESSEL" button in the dialog is pressed.
+                // It executes your original placement logic.
+                if (simView.mapModel.placingWatercraft) {
+                    simView.mapModel.cancelPlacing()
+                } else {
+                    // You can eventually pass shipName or shipType to this C++ function
+                    // if you update your C++ backend to accept them!
+                    //simView.mapModel.startPlacingWatercraft("KVLCC2-01",shipColor)
+                    simView.mapModel.startPlacingWatercraft(shipName, shipColor)
+                }
+            }
+        }
 }
 
 // import QtQuick 2.15

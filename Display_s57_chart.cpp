@@ -227,7 +227,7 @@ QPointF Display_s57_chart::screenToLocation(double x, double y)
 }
 
 // ── Place watercraft ──────────────────────────────────────────────────────────
-void Display_s57_chart::startPlacingWatercraft(const QString& shipName)
+void Display_s57_chart::startPlacingWatercraft(const QString& shipName,const QColor& color)
 {
     if (!m_mapView) return;
 
@@ -246,6 +246,7 @@ void Display_s57_chart::startPlacingWatercraft(const QString& shipName)
 
     m_pendingWatercraft = new Watercraft(m_watercraftOverlay, this);
     m_pendingWatercraft->setName(shipName);
+    m_pendingWatercraft->setColor(color);
     m_pendingWatercraft->showPreview(true);
     m_placingWatercraft = true;
     emit placingWatercraftChanged();
@@ -401,4 +402,21 @@ void Display_s57_chart::selectedWatercraftInfo()
                        .arg(m_selectedWatercraft->getCurrentLocation().y(), 0, 'f', 6);
 
     emit watercraftInfoReady(info);
+}
+
+//-----zoomm------------
+void Display_s57_chart::zoomIn()
+{
+    if (!m_mapView) return;
+    // Get current scale and zoom in by 50% (smaller scale = closer look)
+    double currentScale = m_mapView->mapScale();
+    m_mapView->setViewpointScaleAsync(currentScale * 0.5);
+}
+
+void Display_s57_chart::zoomOut()
+{
+    if (!m_mapView) return;
+    // Zoom out by doubling the scale
+    double currentScale = m_mapView->mapScale();
+    m_mapView->setViewpointScaleAsync(currentScale * 2.0);
 }

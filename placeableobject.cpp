@@ -5,6 +5,7 @@ PlaceableObject::PlaceableObject(QObject *parent)
 {
     m_id = s_nextID++;
     m_name = QString("Object %1").arg(m_id);
+
 }
 int PlaceableObject::s_nextID = 0;
 

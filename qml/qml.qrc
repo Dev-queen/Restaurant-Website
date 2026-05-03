@@ -3,7 +3,6 @@
         <file>main.qml</file>
         <file>Display_s57_chartForm.qml</file>
         <file>components/MainToolbar.qml</file>
-        <file>components/ShipDataCard.qml</file>
         <file>components/SidebarButton.qml</file>
         <file>components/SimulationView.qml</file>
         <file>components/TabButton.qml</file>
@@ -13,5 +12,6 @@
         <file>panels/EnvironmentPanel.qml</file>
         <file>panels/LeftPanel.qml</file>
         <file>panels/RightPanel.qml</file>
+        <file>panels/VesselProfileEditor.qml</file>
     </qresource>
 </RCC>

@@ -11,7 +11,7 @@
 //
 
 #include "Display_s57_chart.h"
-
+#include "EnvironmentController.h"
 #include "ArcGISRuntimeEnvironment.h"
 #include "MapQuickView.h"
 
@@ -24,6 +24,7 @@ using namespace Esri::ArcGISRuntime;
 
 int main(int argc, char *argv[])
 {
+    qputenv("QT_QUICK_CONTROLS_STYLE", "Basic");
     QGuiApplication app(argc, argv);
     ArcGISRuntimeEnvironment::setUseLegacyAuthentication(false);
     // EncEnvironmentSettings::setResourcePath("D:/ArcGIS_Maps_SDK_Qt_200.8.1/qt200.8.1/resources/hydrography/ENC/");
@@ -63,6 +64,8 @@ int main(int argc, char *argv[])
 
     // Register the Display_s57_chart (QQuickItem) for QML
     qmlRegisterType<Display_s57_chart>("Esri.display_s57_chart", 1, 0, "Display_s57_chart");
+
+    qmlRegisterType<EnvironmentController>("Esri.display_s57_chart", 1, 0, "EnvironmentController");
 
     // Initialize application view
     QQmlApplicationEngine engine;
