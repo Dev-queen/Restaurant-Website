@@ -20,11 +20,11 @@ class Display_s57_chart : public QObject
     Q_OBJECT
     Q_PROPERTY(Esri::ArcGISRuntime::MapQuickView* mapView READ mapView WRITE setMapView NOTIFY mapViewChanged)
     Q_PROPERTY(bool placingWatercraft READ placingWatercraft NOTIFY placingWatercraftChanged)
-    Q_PROPERTY(bool movingWatercraft READ movingWatercraft NOTIFY movingWatercraftChanged)
+    Q_PROPERTY(bool replacingWatercraft READ replacingWatercraft NOTIFY replacingWatercraftChanged)
     Q_PROPERTY(bool rotatingWatercraft READ rotatingWatercraft NOTIFY rotatingWatercraftChanged)
     Q_PROPERTY(bool hasSelectedWatercraft READ hasSelectedWatercraft NOTIFY selectedWatercraftChanged)
     Q_PROPERTY(Watercraft* selectedWatercraft READ selectedWatercraft NOTIFY selectedWatercraftChanged)
-
+    Q_PROPERTY(Watercraft* primaryShip READ primaryShip WRITE setPrimaryShip NOTIFY primaryShipChanged FINAL)
 public:
     explicit Display_s57_chart(QObject *parent = nullptr);
     ~Display_s57_chart() override;
@@ -32,7 +32,7 @@ public:
 
     // ── Getters ──────────────────────────────────────────────────────────────
     bool placingWatercraft()    const { return m_placingWatercraft; }
-    bool movingWatercraft()     const { return m_movingWatercraft; }
+    bool replacingWatercraft()     const { return m_replacingWatercraft; }
     bool rotatingWatercraft()   const { return m_rotatingWatercraft; }
     bool hasSelectedWatercraft() const { return m_selectedWatercraft != nullptr; }
     Watercraft* selectedWatercraft() const { return m_selectedWatercraft; }  // ← moved here
@@ -51,28 +51,36 @@ public:
     Q_INVOKABLE void cancelPlacing();
     Q_INVOKABLE void updatePendingPreview(double screenX, double screenY);
     Q_INVOKABLE void updatePlacingShip(double screenX, double screenY);
-
     // ── Watercraft selection ──────────────────────────────────────────────────
     Q_INVOKABLE void trySelectWatercraft(double screenX, double screenY);
 
-    // ── Watercraft move / rotate ──────────────────────────────────────────────
-    Q_INVOKABLE void startMovingWatercraft();
+    // ── Watercraft replace / rotate ──────────────────────────────────────────────
+    Q_INVOKABLE void startReplacingWatercraft();
     Q_INVOKABLE void startRotatingWatercraft();
-    Q_INVOKABLE void updateMovingOrRotating(double screenX, double screenY);
-    Q_INVOKABLE void confirmMoveOrRotate(double screenX, double screenY);
+    Q_INVOKABLE void updateReplacingOrRotating(double screenX, double screenY);
+    Q_INVOKABLE void confirmPlaceOrRotate(double screenX, double screenY);
     Q_INVOKABLE void selectedWatercraftInfo();
+
+    // ── Watercraft moving ──────────────────────────────────────────────
+    Q_INVOKABLE void movingWatercraft(double lat , double lon,double heading);
+
+    // ── Main Watercraft ──────────────────────────────────────────────
+    Q_INVOKABLE void makeMainShip(QString watercraftName);
+    Watercraft *primaryShip() const;
+    void setPrimaryShip(Watercraft *newPrimaryShip);
 
 signals:
     void mapViewChanged();
     void rulerMeasured(double meters, double nauticalMiles);
     void placingWatercraftChanged();
-    void movingWatercraftChanged();
+    void replacingWatercraftChanged();
     void rotatingWatercraftChanged();
     void selectedWatercraftChanged();
     void watercraftInfoReady(QString info);
     void showContextMenu();
     void encLoadSuccess();
     void encLoadFailed(QString message);
+    void primaryShipChanged();
 private:
     Esri::ArcGISRuntime::MapQuickView* mapView() const;
     void setMapView(Esri::ArcGISRuntime::MapQuickView* mapView);
@@ -96,8 +104,9 @@ private:
     Watercraft*                           m_pendingWatercraft  = nullptr;
     Watercraft*                           m_selectedWatercraft = nullptr;
     QPointF                               m_rotationAnchor;
+    Watercraft*                           m_primaryShip = nullptr;  //────── Main ship ──────
     bool m_placingWatercraft   = false;
-    bool m_movingWatercraft    = false;
+    bool m_replacingWatercraft    = false;
     bool m_rotatingWatercraft  = false;
 };
 

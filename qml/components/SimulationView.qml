@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import Esri.display_s57_chart 1.0
-
+import PlaceableObjects.Watercraft 1.0
 Item {
     id: root
     anchors.fill: parent
@@ -53,8 +53,8 @@ Item {
                 if (displayChart.placingWatercraft)
                     displayChart.updatePendingPreview(mouse.x, mouse.y)
 
-                if (displayChart.movingWatercraft || displayChart.rotatingWatercraft)
-                    displayChart.updateMovingOrRotating(mouse.x, mouse.y)
+                if (displayChart.replacingWatercraft || displayChart.rotatingWatercraft)
+                    displayChart.updateReplacingOrRotating(mouse.x, mouse.y)
             }
         }
 
@@ -63,8 +63,8 @@ Item {
             id: shipContextMenu
 
             MenuItem {
-                text: "Move"
-                onTriggered: displayChart.startMovingWatercraft()
+                text: "Replace"
+                onTriggered: displayChart.startReplacingWatercraft()
             }
             MenuItem {
                 text: "Rotate"
@@ -79,6 +79,14 @@ Item {
                     renameDialog.open()
                 }
             }
+            //Test
+            MenuItem {
+                text: "Set primary ship"
+                onTriggered: {
+                    if (displayChart.selectedWatercraft)
+                        displayChart.makeMainShip(displayChart.selectedWatercraft.name)
+                }
+            }
             MenuItem {
                 text: "Delete object"
                 onTriggered: {
@@ -91,7 +99,11 @@ Item {
                 text: "Object information"
                 onTriggered: {
                     if (displayChart.selectedWatercraft)
+                    {
                         displayChart.selectedWatercraftInfo()
+                        console.log(displayChart.primaryShip.currentLocation)
+                    }
+
                 }
             }
         }

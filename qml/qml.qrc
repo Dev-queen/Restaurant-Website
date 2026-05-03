@@ -13,5 +13,6 @@
         <file>panels/EnvironmentPanel.qml</file>
         <file>panels/LeftPanel.qml</file>
         <file>panels/RightPanel.qml</file>
+        <file>components/NetworkBridge.qml</file>
     </qresource>
 </RCC>

@@ -80,8 +80,8 @@ void Display_s57_chart::setMapView(MapQuickView* mapView)
                 if (m_rulerActive) return;
                 if (m_placingWatercraft)
                     updatePlacingShip(mouse.position().x(), mouse.position().y());
-                else if (m_movingWatercraft || m_rotatingWatercraft)
-                    confirmMoveOrRotate(mouse.position().x(), mouse.position().y());
+                else if (m_replacingWatercraft || m_rotatingWatercraft)
+                    confirmPlaceOrRotate(mouse.position().x(), mouse.position().y());
                 else
                     trySelectWatercraft(mouse.position().x(), mouse.position().y());
             });
@@ -319,19 +319,68 @@ void Display_s57_chart::trySelectWatercraft(double screenX, double screenY)
               });
 }
 
+
+
 void Display_s57_chart::deselectAllWatercrafts()
 {
     for (Watercraft* const wc : std::as_const(m_watercrafts))
         wc->setWatercraftSelected(false);
 }
 
+// ── PrimaryShip ──────────────────────────────────────────────────────────────────────
+void Display_s57_chart::makeMainShip(QString watercraftName)
+{
+    for(Watercraft* ship: std::as_const(m_watercrafts)){
+        if(ship->name() == watercraftName){
+            setPrimaryShip(ship);
+            break;
+        }
+    }
+}
+
+Watercraft *Display_s57_chart::primaryShip() const
+{
+    return m_primaryShip;
+}
+void Display_s57_chart::setPrimaryShip(Watercraft *newPrimaryShip)
+{
+    if (m_primaryShip == newPrimaryShip)
+        return;
+    m_primaryShip = newPrimaryShip;
+    emit primaryShipChanged();
+}
+
 // ── Move ──────────────────────────────────────────────────────────────────────
-void Display_s57_chart::startMovingWatercraft()
+void Display_s57_chart::movingWatercraft(double x, double y, double heading)
+{
+    if (!m_primaryShip) return;
+
+    const double metersPerDegree = 111320.0;
+    QPointF current = m_primaryShip->getCurrentLocation();
+
+    // double currentLat = current.y();
+    // double currentLon = current.x();
+    double cosLat = qCos(qDegreesToRadians(current.y()));
+
+    // double newLat = currentLat + (x / metersPerDegree);
+    // double newLon = currentLon + (y / (metersPerDegree * cosLat));
+
+    double newLat = current.y() + (x / metersPerDegree);
+    double newLon = current.x() + (y / (metersPerDegree * cosLat));
+
+    // Move position
+    m_primaryShip->moveObject(QPointF(newLon, newLat));
+    m_primaryShip->rotateObject(QPointF(heading, 0));
+
+    emit primaryShipChanged();
+}
+// ── Replace ──────────────────────────────────────────────────────────────────────
+void Display_s57_chart::startReplacingWatercraft()
 {
     if (!m_selectedWatercraft) return;
-    m_movingWatercraft = true;
+    m_replacingWatercraft = true;
     m_selectedWatercraft->showPreview(true);
-    emit movingWatercraftChanged();
+    emit replacingWatercraftChanged();
 }
 
 // ── Rotate ────────────────────────────────────────────────────────────────────
@@ -344,11 +393,11 @@ void Display_s57_chart::startRotatingWatercraft()
 }
 
 // ── Update move / rotate on mouse move ───────────────────────────────────────
-void Display_s57_chart::updateMovingOrRotating(double screenX, double screenY)
+void Display_s57_chart::updateReplacingOrRotating(double screenX, double screenY)
 {
     QPointF geo = screenToLocation(screenX, screenY);
 
-    if (m_movingWatercraft && m_selectedWatercraft)
+    if (m_replacingWatercraft && m_selectedWatercraft)
     {
         m_selectedWatercraft->updatePreview(geo);
     }
@@ -367,16 +416,16 @@ void Display_s57_chart::updateMovingOrRotating(double screenX, double screenY)
 }
 
 // ── Confirm move / rotate on click ───────────────────────────────────────────
-void Display_s57_chart::confirmMoveOrRotate(double screenX, double screenY)
+void Display_s57_chart::confirmPlaceOrRotate(double screenX, double screenY)
 {
     QPointF geo = screenToLocation(screenX, screenY);
 
-    if (m_movingWatercraft && m_selectedWatercraft)
+    if (m_replacingWatercraft && m_selectedWatercraft)
     {
         m_selectedWatercraft->placeObject(geo);
         m_selectedWatercraft->showPreview(false);
-        m_movingWatercraft = false;
-        emit movingWatercraftChanged();
+        m_replacingWatercraft = false;
+        emit replacingWatercraftChanged();
     }
     else if (m_rotatingWatercraft && m_selectedWatercraft)
     {
@@ -402,3 +451,10 @@ void Display_s57_chart::selectedWatercraftInfo()
 
     emit watercraftInfoReady(info);
 }
+
+
+
+
+
+
+

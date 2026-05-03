@@ -5,7 +5,6 @@ import QtQuick.Dialogs
 import "./components"
 import "./panels"
 import "./controls"
-
 Window {
     id: root
     width: 1920
@@ -128,8 +127,9 @@ Window {
         onAddVessleClicked: {
             if (simView.mapModel.placingWatercraft)
                 simView.mapModel.cancelPlacing()
-            else
+            else{
                 simView.mapModel.startPlacingWatercraft("KVLCC2-01")
+            }
         }
 
     }
@@ -155,6 +155,57 @@ Window {
         Behavior on x {
             NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
         }
+    }
+    NetworkBridge{
+        id:instructorRoot
+        // property double animatedX: physicsBridge.shipX
+        // property double animatedY: physicsBridge.shipY
+        // property double animatedHeading: physicsBridge.shipHeading
+
+        // // This is the "Magic" part
+        // Behavior on animatedX { SmoothedAnimation { velocity: -1; duration: 100 } }
+        // Behavior on animatedY { SmoothedAnimation { velocity: -1; duration: 100 } }
+        // Behavior on animatedHeading { RotationAnimation { duration: 100; direction: RotationAnimation.Shortest } }
+            Connections {
+                target: physicsBridge
+                function onPositionChanged() {
+                    // Because of the 'Behavior' above, the animatedX/Y/Heading
+                    // values will slide smoothly to the new coordinates.
+                    simView.mapModel.movingWatercraft(physicsBridge.shipX,physicsBridge.shipY,physicsBridge.shipHeading)
+                }
+            }
+        // id: shipManager
+
+        //     // 1. These properties hold the 'target' from the network
+        //     property double targetX: physicsBridge.shipX
+        //     property double targetY: physicsBridge.shipY
+        //     property double targetHeading: physicsBridge.shipHeading
+
+        //     // 2. These properties smoothly 'chase' the target values
+        //     // We use a simple NumberAnimation for perfectly linear movement
+        //     property double smoothX: targetX
+        //     property double smoothY: targetY
+        //     property double smoothHeading: targetHeading
+
+        //     Behavior on smoothX { NumberAnimation { duration: 150; easing.type: Easing.Linear } }
+        //     Behavior on smoothY { NumberAnimation { duration: 150; easing.type: Easing.Linear } }
+        //     Behavior on smoothHeading { RotationAnimation { duration: 150; direction: RotationAnimation.Shortest } }
+
+        //     // 3. THE HEARTBEAT: This runs at 60 FPS
+        //     // It constantly tells ArcGIS where the ship is RIGHT NOW during the animation
+        //     Timer {
+        //         id: refreshTimer
+        //         interval: 16 // ~60 Frames Per Second
+        //         running: true
+        //         repeat: true
+        //         onTriggered: {
+        //             simView.mapModel.movingWatercraft(
+        //                 shipManager.smoothX,
+        //                 shipManager.smoothY,
+        //                 shipManager.smoothHeading
+        //             )
+        //         }
+        //     }
     }
 }
 

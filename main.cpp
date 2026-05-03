@@ -14,10 +14,11 @@
 
 #include "ArcGISRuntimeEnvironment.h"
 #include "MapQuickView.h"
-
+#include "networkbridge.h"
 #include <QDir>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+#include <QQmlContext>
 //------------------------------------------------------------------------------
 
 using namespace Esri::ArcGISRuntime;
@@ -25,6 +26,8 @@ using namespace Esri::ArcGISRuntime;
 int main(int argc, char *argv[])
 {
     QGuiApplication app(argc, argv);
+    NetworkBridge* bridge = new NetworkBridge(&app);
+
     ArcGISRuntimeEnvironment::setUseLegacyAuthentication(false);
     // EncEnvironmentSettings::setResourcePath("D:/ArcGIS_Maps_SDK_Qt_200.8.1/qt200.8.1/resources/hydrography/ENC/");
     // EncEnvironmentSettings::setSencDataPath("D:/Projects/Qt_Projects/display_s57_chart/senc_cache/");
@@ -63,11 +66,14 @@ int main(int argc, char *argv[])
 
     // Register the Display_s57_chart (QQuickItem) for QML
     qmlRegisterType<Display_s57_chart>("Esri.display_s57_chart", 1, 0, "Display_s57_chart");
+    qmlRegisterUncreatableType<Watercraft>("PlaceableObjects.Watercraft", 1, 0, "Watercraft", "Interface only");
+    qmlRegisterUncreatableType<NetworkBridge>("NetworkBridge.UDP", 1, 0, "NetworkBridge", "Interface only");
 
     // Initialize application view
     QQmlApplicationEngine engine;
     // Add the import Path
     engine.addImportPath(QDir(QCoreApplication::applicationDirPath()).filePath("qml"));
+    engine.rootContext()->setContextProperty("physicsBridge", bridge);
 
     // Set the source
     engine.load(QUrl("qrc:/qml/main.qml"));
