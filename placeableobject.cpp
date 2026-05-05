@@ -34,3 +34,13 @@ void PlaceableObject::setName(const QString &newName)
     m_name = newName;
 }
 
+QPointF PlaceableObject::startingPosition() const
+{
+    return m_startingPosition;
+}
+
+void PlaceableObject::setStartingPosition(QPointF newStartingPosition)
+{
+    m_startingPosition = newStartingPosition;
+}
+

@@ -357,7 +357,7 @@ void Display_s57_chart::movingWatercraft(double x, double y, double heading)
     if (!m_primaryShip) return;
 
     const double metersPerDegree = 111320.0;
-    QPointF current = m_primaryShip->getCurrentLocation();
+    QPointF current = m_primaryShip->startingPosition();
 
     // double currentLat = current.y();
     // double currentLon = current.x();
@@ -388,7 +388,7 @@ void Display_s57_chart::startReplacingWatercraft()
 void Display_s57_chart::startRotatingWatercraft()
 {
     if (!m_selectedWatercraft) return;
-    m_rotationAnchor = m_selectedWatercraft->getCurrentLocation();
+    m_rotationAnchor = m_selectedWatercraft->startingPosition();
     m_rotatingWatercraft = true;
     emit rotatingWatercraftChanged();
 }

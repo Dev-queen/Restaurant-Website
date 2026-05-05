@@ -12,6 +12,7 @@ class PlaceableObject : public QObject
     Q_PROPERTY(int id READ id CONSTANT)
     Q_PROPERTY(QPointF currentLocation READ getCurrentLocation WRITE setCurrentLocation NOTIFY locationChanged FINAL)
     Q_PROPERTY(QColor color READ color WRITE setColor NOTIFY colorChanged FINAL)
+    Q_PROPERTY(QPointF startingPosition READ startingPosition WRITE setStartingPosition NOTIFY startingPositionChanged FINAL)
 public:
     explicit PlaceableObject(QObject *parent = nullptr);
     virtual ~PlaceableObject() = default;
@@ -36,17 +37,22 @@ public:
         emit colorChanged();
     }
 
+    QPointF startingPosition() const;
+    void setStartingPosition(QPointF newStartingPosition);
+
 signals:
     void locationChanged();
     void objectHasMoved(QPointF newLocation);
     void objectRemoved();
     void nameChanged();
     void colorChanged();
+    void startingPositionChanged();
 private:
     QString m_name;
     int m_id;
     static int s_nextID;
     QPointF m_currentLocation;
+    QPointF m_startingPosition;
     QColor m_color;
 
 };

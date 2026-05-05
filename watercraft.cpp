@@ -99,6 +99,7 @@ void Watercraft::placeObject(QPointF location)
     // Hide the preview once placed
     showPreview(false);
 
+    setStartingPosition(location);
     setCurrentLocation(location);
 
 }
