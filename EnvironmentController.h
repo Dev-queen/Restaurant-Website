@@ -7,6 +7,7 @@
 
 #include <QObject>
 #include <QJsonObject>
+#include <QVariantMap>
 #include <QJsonDocument>
 #include <QQmlEngine>
 #include <QDebug>
@@ -23,6 +24,7 @@ public:
     explicit EnvironmentController(QObject *parent = nullptr);
 
     // Q_INVOKABLE makes this callable directly from your QML button
-    Q_INVOKABLE void publishEnvironment(const QJsonObject& envData);
+    //Q_INVOKABLE void publishEnvironment(const QJsonObject& envData);
+    Q_INVOKABLE void publishEnvironment(const QVariantMap& envData);
 };
 #endif // ENVIRONMENTCONTROLLER_H

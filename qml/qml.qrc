@@ -14,5 +14,7 @@
         <file>panels/RightPanel.qml</file>
         <file>components/NetworkBridge.qml</file>
         <file>panels/VesselProfileEditor.qml</file>
+        <file>panels/WeatherWindow.qml</file>
+        <file>panels/AtmosphereWindow.qml</file>
     </qresource>
 </RCC>
