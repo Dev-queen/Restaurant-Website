@@ -12,7 +12,7 @@
         <file>../icons/Icon-10.svg</file>
         <file>../icons/Icon-11.svg</file>
         <file>../icons/Icon-12.svg</file>
-        <file>../icons/Icon-13.svg</file>
+        <file>../icons/centre.svg</file>
         <file>../icons/Icon-15.svg</file>
         <file>../icons/Icon-19.svg</file>
         <file>../icons/Icon-22.svg</file>
@@ -21,7 +21,6 @@
         <file>../icons/Icon-25.svg</file>
         <file>../icons/Icon-27.svg</file>
         <file>../icons/Icon-28.svg</file>
-        <file>../icons/Icon-30.svg</file>
         <file>../icons/Icon-31.svg</file>
         <file>../icons/incident.svg</file>
         <file>../icons/load-scenario.svg</file>
@@ -38,5 +37,6 @@
         <file>../icons/weather.svg</file>
         <file>../icons/zoom-in.svg</file>
         <file>../icons/zoom-out.svg</file>
+        <file>../icons/zoom-area.svg</file>
     </qresource>
 </RCC>
