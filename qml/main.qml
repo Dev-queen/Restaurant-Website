@@ -36,59 +36,7 @@ Window {
             }
     }
 
-    // --- MOUSE OVERLAY FOR RIGHT-CLICK CANCEL & ZOOM AREA ---
-    // MouseArea {
-    //     anchors.fill: simView
-    //     acceptedButtons: Qt.LeftButton | Qt.RightButton
-    //     hoverEnabled: true
 
-    //     enabled: topBar.zoomAreaButton.checked || topBar.rulerButton.checked || simView.mapModel.placingWatercraft
-
-    //     onPressed: (mouse)=> {
-    //                 if (mouse.button === Qt.RightButton) {
-    //                     // 1. If a tool is active, cancel it and consume the click
-    //                     if (topBar.zoomAreaButton.checked || topBar.rulerButton.checked) {
-    //                         topBar.zoomAreaButton.checked = false
-    //                         topBar.rulerButton.checked = false
-    //                         mouse.accepted = true
-    //                     } else {
-    //                         // 2. CRITICAL: If no tools are active, let the right-click pass
-    //                         // through to the C++ map so it can trigger the Context Menu!
-    //                         mouse.accepted = false
-    //                     }
-    //                 }
-    //                 else if (mouse.button === Qt.LeftButton && topBar.zoomAreaButton.checked) {
-    //                     // Start drawing the zoom box
-    //                     simView.mapModel.startZoomBox(mouse.x, mouse.y)
-    //                     mouse.accepted = true
-    //                 }
-    //                 else {
-    //                     // Let standard map panning and left-click vessel selection work
-    //                     mouse.accepted = false
-    //                 }
-    //             }
-
-    //     onPositionChanged: (mouse)=> {
-    //         if (topBar.zoomAreaButton.checked && pressed) {
-    //             // Update the rectangle as you drag
-    //             simView.mapModel.updateZoomBox(mouse.x, mouse.y)
-    //         } else {
-    //             mouse.accepted = false
-    //         }
-    //     }
-
-    //     onReleased: (mouse)=> {
-    //         if (mouse.button === Qt.LeftButton && topBar.zoomAreaButton.checked) {
-    //             // Finish drawing and execute the zoom!
-    //             simView.mapModel.finishZoomBox(mouse.x, mouse.y)
-
-    //             // Optional: Uncheck the button automatically after zooming once
-    //             topBar.zoomAreaButton.checked = false
-    //         } else {
-    //             mouse.accepted = false
-    //         }
-    //     }
-    // }
 
     // 2. INTERLAYS (Dim background when panels are open)
     Rectangle {
@@ -116,21 +64,28 @@ Window {
         z: 150
         chartMapView: simView.mapControl
         chartMapModel: simView.mapModel
+
         onZoomInRequested: simView.mapModel.setMapScale(simView.mapModel.currentMapScale * 0.5)
         onZoomOutRequested: simView.mapModel.setMapScale(simView.mapModel.currentMapScale * 2.0)
         onMeasureButtonClicked: simView.mapModel.activateRuler()
         onAddMapButtonClicked: encFileDialog.open()
-        onZoomAreaButtonClicked: topBar.zoomAreaButton.checked ? simView.mapModel.activateZoomArea() : simView.mapModel.deactivateZoomArea()
+        onZoomAreaButtonClicked: (isActive) => {
+                    if (isActive) {
+                        simView.mapModel.activateZoomArea()
+                    } else {
+                        simView.mapModel.deactivateZoomArea()
+                    }
+                }
 
         //forwarding request to msg broker
-        onStartSessionRequested: function(state) {
+        onStartSessionRequested:function(state) {
             console.log("Sending command to broker:", state)
 
             // Assuming your NetworkBridge exposes a C_INVOKABLE method to send messages
             physicsBridge.sendSessionCommand(state)
                 }
 
-        onPauseSessionRequested: function(state) {
+        onPauseSessionRequested:function(state) {
             console.log("Sending command to broker:", state)
             physicsBridge.sendSessionCommand(state)
         }
@@ -228,8 +183,28 @@ Window {
             NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
         }
     }
-    NetworkBridge{
-        id:instructorRoot
+
+    //start pause connections
+    Connections {
+        target: physicsBridge
+
+        function onPositionChanged() {
+            // SAFETY CHECK: Ensure mapModel exists and a ship has actually been placed
+            // before we try to move it!
+            if (simView.mapModel && simView.mapModel.hasSelectedWatercraft) {
+                simView.mapModel.movingWatercraft(
+                    physicsBridge.shipX,
+                    physicsBridge.shipY,
+                    physicsBridge.shipHeading,
+                    physicsBridge.shipSpeed
+                )
+            } else {
+                console.log("Telemetry received, but no ship is placed yet to move.")
+            }
+        }
+    }
+    //NetworkBridge{
+        //id:instructorRoot
         // property double animatedX: physicsBridge.shipX
         // property double animatedY: physicsBridge.shipY
         // property double animatedHeading: physicsBridge.shipHeading
@@ -238,14 +213,14 @@ Window {
         // Behavior on animatedX { SmoothedAnimation { velocity: -1; duration: 100 } }
         // Behavior on animatedY { SmoothedAnimation { velocity: -1; duration: 100 } }
         // Behavior on animatedHeading { RotationAnimation { duration: 100; direction: RotationAnimation.Shortest } }
-            Connections {
-                target: physicsBridge
-                function onPositionChanged() {
+            //Connections {
+              //  target: physicsBridge
+                //function onPositionChanged() {
                     // Because of the 'Behavior' above, the animatedX/Y/Heading
                     // values will slide smoothly to the new coordinates.
-                    simView.mapModel.movingWatercraft(physicsBridge.shipX,physicsBridge.shipY,physicsBridge.shipHeading,physicsBridge.shipSpeed)
-                }
-            }
+                  //  simView.mapModel.movingWatercraft(physicsBridge.shipX,physicsBridge.shipY,physicsBridge.shipHeading,physicsBridge.shipSpeed)
+               // }
+            //}
         // id: shipManager
 
         //     // 1. These properties hold the 'target' from the network
@@ -278,7 +253,7 @@ Window {
         //             )
         //         }
         //     }
-    }
+//}
     VesselProfileEditor {
             id: vesselEditorDialog
 

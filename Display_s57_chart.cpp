@@ -575,6 +575,13 @@ void Display_s57_chart::setPrimaryShip(Watercraft *newPrimaryShip)
 // ── Move ──────────────────────────────────────────────────────────────────────
 void Display_s57_chart::movingWatercraft(double x, double y, double heading,double surge)
 {
+    // --- ADD THIS SAFETY GUARD ---
+    if (!m_mapView || !m_primaryShip) {
+        qWarning() << "Ignored movement: Map is not ready or Primary Ship has not been placed yet.";
+        return;
+    }
+    // -----------------------------
+
     const double dT = 0.1;
     const double metersPerDegree = 111320.0;
     QPointF current = m_primaryShip->startingPosition();
@@ -897,11 +904,11 @@ void Display_s57_chart::deactivateZoomArea()
 }
 
 // Triggered when the user clicks down
+// Triggered when the user clicks down
 void Display_s57_chart::startZoomBox(double screenX, double screenY)
 {
     if (!m_zoomAreaActive || !m_mapView) return;
 
-    // Convert the screen pixels where they clicked into map coordinates
     m_zoomStartPoint = m_mapView->screenToLocation(screenX, screenY);
 }
 
@@ -910,12 +917,13 @@ void Display_s57_chart::updateZoomBox(double screenX, double screenY)
 {
     if (!m_zoomAreaActive || !m_mapView || m_zoomStartPoint.isEmpty()) return;
 
-    // Calculate the envelope between the start point and the current drag point
     Point currentPoint = m_mapView->screenToLocation(screenX, screenY);
     Envelope env(m_zoomStartPoint, currentPoint);
 
-    // Update the visual blue box
-    m_zoomGraphic->setGeometry(env);
+    // Safeguard: Ensure geometry envelope contains valid data before changing visual graphics
+    if (!env.isEmpty()) {
+        m_zoomGraphic->setGeometry(env);
+    }
 }
 
 // Triggered when the user lets go of the mouse
@@ -926,11 +934,19 @@ void Display_s57_chart::finishZoomBox(double screenX, double screenY)
     Point currentPoint = m_mapView->screenToLocation(screenX, screenY);
     Envelope env(m_zoomStartPoint, currentPoint);
 
-    // Apply the zoom! (The '50' is pixel padding so the area isn't flush against the edges)
+    // CRITICAL CRASH FIX: Guard against single-clicks or micro-drags.
+    // If the envelope width or height is negligible, cancel the operation instead of crashing.
+    if (env.isEmpty() || env.width() <= 0.0001 || env.height() <= 0.0001) {
+        if (m_zoomGraphic) m_zoomGraphic->setGeometry(Geometry());
+        m_zoomStartPoint = Point();
+        return;
+    }
+
+    // Apply the zoom safely now that envelope boundaries are verified
     m_mapView->setViewpointGeometryAsync(env, 50);
 
     // Clear the visual graphic and reset the starting point
-    m_zoomGraphic->setGeometry(Geometry());
+    if (m_zoomGraphic) m_zoomGraphic->setGeometry(Geometry());
     m_zoomStartPoint = Point();
 }
 

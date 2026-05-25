@@ -26,7 +26,7 @@ Rectangle {
     signal startSessionRequested(int state)
     signal pauseSessionRequested(int state)
 
-    signal zoomAreaButtonClicked()
+    signal zoomAreaButtonClicked(bool isActive) // Pass the state through the signal
 
 
     ColumnLayout {
@@ -185,7 +185,7 @@ Rectangle {
                 toolTip: "Zoom Area"
                 checkable: true
                 onCheckedChanged: {
-                    topBar.zoomAreaButtonClicked()
+                    topBar.zoomAreaButtonClicked(checked)
                 }
                 }
             ToolbarButton {
@@ -207,10 +207,11 @@ Rectangle {
             }
             ChartScaleSelector{
                 id:chartScaleSelector
+            }
             VerticalDivider {}
             Item { Layout.fillWidth: true }
         }
-    }
+
 
     // --- REUSABLE COMPONENTS ---
     component VerticalDivider : Rectangle {

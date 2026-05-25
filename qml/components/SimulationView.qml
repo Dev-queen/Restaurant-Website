@@ -44,91 +44,99 @@ Item {
 
         }
         MouseArea {
-            anchors.fill: mapView
-            hoverEnabled: true
-            acceptedButtons: Qt.NoButton   // ← key: never consumes clicks
-            z: 1
-            onReleased: (mouse)=> {
-                            if (mouse.button === Qt.LeftButton && topBar.zoomAreaButton.checked) {
-                                // Finish drawing and execute the zoom!
-                                simView.mapModel.finishZoomBox(mouse.x, mouse.y)
+                    id: mapMouseArea
+                    anchors.fill: mapView
+                    hoverEnabled: true
+                    z: 1
 
-                                // Optional: Uncheck the button automatically after zooming once
+                    // Dynamic Button Acceptance: Only intercepts clicks if a layout tool is active.
+                    // Otherwise, lets clicks fall through directly to MapView for seamless panning!
+                    acceptedButtons: (topBar.zoomAreaButton.checked || displayChart.placingWatercraft || displayChart.replacingWatercraft || displayChart.rotatingWatercraft)
+                                     ? (Qt.LeftButton | Qt.RightButton)
+                                     : Qt.NoButton
+
+                    onPressed: (mouse)=> {
+                        if (mouse.button === Qt.RightButton) {
+                            // Cancel active tool and consume right click
+                            if (topBar.zoomAreaButton.checked) {
                                 topBar.zoomAreaButton.checked = false
+                                mouse.accepted = true
                             } else {
                                 mouse.accepted = false
                             }
                         }
-            onPressed: (mouse)=> {
-                           if (mouse.button === Qt.RightButton) {
-                               // 1. If a tool is active, cancel it and consume the click
-                               if (topBar.zoomAreaButton.checked) {
-                                   topBar.zoomAreaButton.checked = false
-                                   mouse.accepted = true
-                               } else {
-                                   // 2. CRITICAL: If no tools are active, let the right-click pass
-                                   // through to the C++ map so it can trigger the Context Menu!
-                                   mouse.accepted = false
-                               }
-                           }
-                           else if (mouse.button === Qt.LeftButton && topBar.zoomAreaButton.checked) {
-                               // Start drawing the zoom box
-                               simView.mapModel.startZoomBox(mouse.x, mouse.y)
-                               mouse.accepted = true
-                           }
-                           else {
-                               // Let standard map panning and left-click vessel selection work
-                               mouse.accepted = false
-                           }
-                       }
-            onPositionChanged: function(mouse) {
-                currentMouseX = mouse.x
-                currentMouseY = mouse.y
-                root.currentEcdisCoords = displayChart.screenToEcdisCoordinate(mouse.x, mouse.y)
-                if (displayChart.erblActive && displayChart.erblOriginSet) {
-                    displayChart.updateERBLLine(mouse.x, mouse.y)
-
-                    // ── Track Cursor Position ───────────────────────────────────────
-                    erblCursorBox.x = mouse.x + 12
-                    erblCursorBox.y = mouse.y + 12
-
-                    // Screen boundary guard: keeps the small box from sliding off screen edges
-                    if ((erblCursorBox.x + erblCursorBox.width) > mapView.width) {
-                        erblCursorBox.x = mouse.x - erblCursorBox.width - 12
+                        else if (mouse.button === Qt.LeftButton && topBar.zoomAreaButton.checked) {
+                            simView.mapModel.startZoomBox(mouse.x, mouse.y)
+                            mouse.accepted = true
+                        }
+                        else {
+                            mouse.accepted = false
+                        }
                     }
-                    if ((erblCursorBox.y + erblCursorBox.height) > mapView.height) {
-                        erblCursorBox.y = mouse.y - erblCursorBox.height - 12
-                    }
-                }
-                if (displayChart.placingWatercraft)
-                    displayChart.updatePendingPreview(mouse.x, mouse.y)
 
-                if (displayChart.replacingWatercraft || displayChart.rotatingWatercraft)
-                    displayChart.updateReplacingOrRotating(mouse.x, mouse.y)
-                // ZoomArea Button
-                if (topBar.zoomAreaButton.checked && pressed) {
-                    // Update the rectangle as you drag
-                    displayChart.updateZoomBox(mouse.x, mouse.y)
-                } else {
-                    mouse.accepted = false
-                }
-                displayChart.identifyDepthAtScreen(mouse.x,mouse.y)
-            }
-            Timer {
-                id: depthQueryTimer
-                interval: 300
-                repeat: false
-                property double screenX: 0
-                property double screenY: 0
-                onTriggered: displayChart.identifyDepthAtScreen(mouse.x,mouse.y)
-            }
-            Connections {
-                target: displayChart
-                function onDepthIdentified(depthText) {
-                    root.currentDepth = depthText
-                    displayText.text = depthText
-                }
-            }
+                    onPositionChanged: function(mouse) {
+                        currentMouseX = mouse.x
+                        currentMouseY = mouse.y
+                        root.currentEcdisCoords = displayChart.screenToEcdisCoordinate(mouse.x, mouse.y)
+
+                        if (displayChart.erblActive && displayChart.erblOriginSet) {
+                            displayChart.updateERBLLine(mouse.x, mouse.y)
+                            erblCursorBox.x = mouse.x + 12
+                            erblCursorBox.y = mouse.y + 12
+
+                            if ((erblCursorBox.x + erblCursorBox.width) > mapView.width) {
+                                erblCursorBox.x = mouse.x - erblCursorBox.width - 12
+                            }
+                            if ((erblCursorBox.y + erblCursorBox.height) > mapView.height) {
+                                erblCursorBox.y = mouse.y - erblCursorBox.height - 12
+                            }
+                        }
+
+                        if (displayChart.placingWatercraft)
+                            displayChart.updatePendingPreview(mouse.x, mouse.y)
+
+                        if (displayChart.replacingWatercraft || displayChart.rotatingWatercraft)
+                            displayChart.updateReplacingOrRotating(mouse.x, mouse.y)
+
+                        // Handing Zoom Dragging safely
+                        if (topBar.zoomAreaButton.checked && pressed) {
+                            displayChart.updateZoomBox(mouse.x, mouse.y)
+                        }
+
+                        // DEBOUNCE FIX: Don't call identifyDepthAtScreen immediately on every pixel movement.
+                        // Store the coordinate and restart the timer to throttle spatial queries.
+                        depthQueryTimer.screenX = mouse.x
+                        depthQueryTimer.screenY = mouse.y
+                        depthQueryTimer.restart()
+                    }
+
+                    onReleased: (mouse)=> {
+                        if (mouse.button === Qt.LeftButton && topBar.zoomAreaButton.checked) {
+                            simView.mapModel.finishZoomBox(mouse.x, mouse.y)
+                            topBar.zoomAreaButton.checked = false
+                            mouse.accepted = true
+                        } else {
+                            mouse.accepted = false
+                        }
+                    }
+
+                    Timer {
+                        id: depthQueryTimer
+                        interval: 200 // Throttles processing overhead to 200ms windows
+                        repeat: false
+                        property double screenX: 0
+                        property double screenY: 0
+                        // SCOPE FIX: Accesses the internal timer properties safely, not 'mouse'
+                        onTriggered: displayChart.identifyDepthAtScreen(screenX, screenY)
+                    }
+
+                    Connections {
+                        target: displayChart
+                        function onDepthIdentified(depthText) {
+                            root.currentDepth = depthText
+                            displayText.text = depthText
+                        }
+                    }
         }
 
         // ── Context menu ─────────────────────────────────────────────────────────
@@ -362,8 +370,97 @@ Item {
             }
             function onErblCleared() {
                 erblCursorBox.visible = false
-
             }
         }
     }
 }
+
+/*
+
+        MouseArea {
+            anchors.fill: mapView
+            hoverEnabled: true
+            acceptedButtons: Qt.NoButton   // ← key: never consumes clicks
+            z: 1
+            onReleased: (mouse)=> {
+
+                            if (mouse.button === Qt.LeftButton && topBar.zoomAreaButton.checked) {
+                                // Finish drawing and execute the zoom!
+
+                                simView.mapModel.finishZoomBox(mouse.x, mouse.y)
+                                // Optional: Uncheck the button automatically after zooming once
+                                topBar.zoomAreaButton.checked = false
+                            } else {
+                                mouse.accepted = false
+                            }
+                        }
+            onPressed: (mouse)=> {
+                           if (mouse.button === Qt.RightButton) {
+                               // 1. If a tool is active, cancel it and consume the click
+                               if (topBar.zoomAreaButton.checked) {
+                                   topBar.zoomAreaButton.checked = false
+                                   mouse.accepted = true
+                               } else {
+                                   // 2. CRITICAL: If no tools are active, let the right-click pass
+                                   // through to the C++ map so it can trigger the Context Menu!
+                                   mouse.accepted = false
+                               }
+                           }
+                           else if (mouse.button === Qt.LeftButton && topBar.zoomAreaButton.checked) {
+                               // Start drawing the zoom box
+                               simView.mapModel.startZoomBox(mouse.x, mouse.y)
+                               mouse.accepted = true
+                           }
+                           else {
+                               // Let standard map panning and left-click vessel selection work
+                               mouse.accepted = false
+                           }
+                       }
+            onPositionChanged: function(mouse) {
+                currentMouseX = mouse.x
+                currentMouseY = mouse.y
+                root.currentEcdisCoords = displayChart.screenToEcdisCoordinate(mouse.x, mouse.y)
+                if (displayChart.erblActive && displayChart.erblOriginSet) {
+                    displayChart.updateERBLLine(mouse.x, mouse.y)
+                    // ── Track Cursor Position ───────────────────────────────────────
+                    erblCursorBox.x = mouse.x + 12
+                    erblCursorBox.y = mouse.y + 12
+                    // Screen boundary guard: keeps the small box from sliding off screen edges
+
+                    if ((erblCursorBox.x + erblCursorBox.width) > mapView.width) {
+                        erblCursorBox.x = mouse.x - erblCursorBox.width - 12
+                    }
+                    if ((erblCursorBox.y + erblCursorBox.height) > mapView.height) {
+                        erblCursorBox.y = mouse.y - erblCursorBox.height - 12
+                    }
+                }
+                if (displayChart.placingWatercraft)
+                    displayChart.updatePendingPreview(mouse.x, mouse.y)
+                if (displayChart.replacingWatercraft || displayChart.rotatingWatercraft)
+                    displayChart.updateReplacingOrRotating(mouse.x, mouse.y)
+                // ZoomArea Button
+                if (topBar.zoomAreaButton.checked && pressed) {
+                    // Update the rectangle as you drag
+                    displayChart.updateZoomBox(mouse.x, mouse.y)
+                } else {
+                    mouse.accepted = false
+                }
+                displayChart.identifyDepthAtScreen(mouse.x,mouse.y)
+            }
+            Timer {
+                id: depthQueryTimer
+                interval: 300
+                repeat: false
+                property double screenX: 0
+                property double screenY: 0
+                onTriggered: displayChart.identifyDepthAtScreen(mouse.x,mouse.y)
+            }
+            Connections {
+                target: displayChart
+                function onDepthIdentified(depthText) {
+                    root.currentDepth = depthText
+                    displayText.text = depthText
+                }
+            }
+
+}*/
