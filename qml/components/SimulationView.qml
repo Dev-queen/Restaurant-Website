@@ -7,7 +7,10 @@ Item {
     anchors.fill: parent
     property alias mapControl: mapView
     property alias mapModel: displayChart
-
+    property var currentEcdisCoords: null
+    property var currentDepth: null
+    property int currentMouseX: 0
+    property int currentMouseY: 0
     Rectangle {
         anchors.fill: parent
         color: "#1e293b"
@@ -38,23 +41,53 @@ Item {
         MapView{
             id: mapView
             anchors.fill: parent
+
         }
         MouseArea {
             anchors.fill: mapView
             hoverEnabled: true
             acceptedButtons: Qt.NoButton   // ← key: never consumes clicks
-            z: 0
-
+            z: 1
             onPositionChanged: function(mouse) {
-                var point = displayChart.screenToLocation(mouse.x, mouse.y)
-                coordDisplay.lat = point.y
-                coordDisplay.lon = point.x
+                currentMouseX = mouse.x
+                currentMouseY = mouse.y
+                root.currentEcdisCoords = displayChart.screenToEcdisCoordinate(mouse.x, mouse.y)
+                if (displayChart.erblActive && displayChart.erblOriginSet) {
+                    displayChart.updateERBLLine(mouse.x, mouse.y)
 
+                    // ── Track Cursor Position ───────────────────────────────────────
+                    erblCursorBox.x = mouse.x + 12
+                    erblCursorBox.y = mouse.y + 12
+
+                    // Screen boundary guard: keeps the small box from sliding off screen edges
+                    if ((erblCursorBox.x + erblCursorBox.width) > mapView.width) {
+                        erblCursorBox.x = mouse.x - erblCursorBox.width - 12
+                    }
+                    if ((erblCursorBox.y + erblCursorBox.height) > mapView.height) {
+                        erblCursorBox.y = mouse.y - erblCursorBox.height - 12
+                    }
+                }
                 if (displayChart.placingWatercraft)
                     displayChart.updatePendingPreview(mouse.x, mouse.y)
 
                 if (displayChart.replacingWatercraft || displayChart.rotatingWatercraft)
                     displayChart.updateReplacingOrRotating(mouse.x, mouse.y)
+                displayChart.identifyDepthAtScreen(mouse.x,mouse.y)
+            }
+            Timer {
+                id: depthQueryTimer
+                interval: 300
+                repeat: false
+                property double screenX: 0
+                property double screenY: 0
+                onTriggered: displayChart.identifyDepthAtScreen(mouse.x,mouse.y)
+            }
+            Connections {
+                target: displayChart
+                function onDepthIdentified(depthText) {
+                    root.currentDepth = depthText
+                    displayText.text = depthText
+                }
             }
         }
 
@@ -75,7 +108,7 @@ Item {
                 text: "Rename object"
                 onTriggered: {
                     renameInput.text = displayChart.selectedWatercraft
-                                       ? displayChart.selectedWatercraft.name : ""
+                            ? displayChart.selectedWatercraft.name : ""
                     renameDialog.open()
                 }
             }
@@ -173,10 +206,10 @@ Item {
 
             property real lat: 0
             property real lon: 0
-
             Text {
+                id: displayText
                 anchors.centerIn: parent
-                text: "Lat: " + coordDisplay.lat.toFixed(6) + "   Lon: " + coordDisplay.lon.toFixed(6)
+                text: "Lat: " + coordDisplay.lat.toFixed(6) + "   Lon: " + coordDisplay.lon.toFixed(6) + "Depth :"
                 color: "white"
                 font.pixelSize: 12
                 font.family: "Courier New"
@@ -243,6 +276,54 @@ Item {
                 onTriggered: loadStatusLabel.visible = false
             }
         }
+        Rectangle {
+            id: erblCursorBox
+            // Only visible when ERBL is actively measuring across the chart
+            width: 85
+            height: 34
+            border.color: "#FFA500" // Orange border matching the ERBL line
+            border.width: 1
+            radius: 3
+            z: 9999                 // Keep it on top of all chart vectors
 
+            Column {
+                anchors.centerIn: parent
+                spacing: 1
+
+                Text {
+                    id: erblBearing
+                    // Pulls the current bearing string directly from your panel data
+                    text: "--"
+                    color: "#FFA500"
+                    font.pixelSize: 10
+                    font.bold: true
+                    font.family: "Courier New"
+                }
+                Text {
+                    id: erblRange
+                    // Pulls the NM range string directly (splits out any meters/km text)
+                    text: "--"
+                    color: "#FFA500"
+                    font.pixelSize: 10
+                    font.bold: true
+                    font.family: "Courier New"
+                }
+            }
+        }
+        Connections {
+            target: displayChart
+            function onErblUpdated(rangeNM, rangeMeters, bearingDeg) {
+                erblCursorBox.visible  = true
+                erblBearing.text   = bearingDeg.toFixed(1) + "°"
+                erblRange.text     = rangeNM.toFixed(2) + " NM\n" +
+                        (rangeMeters < 1000
+                         ? rangeMeters.toFixed(0) + " m"
+                         : (rangeMeters/1000).toFixed(2) + " km")
+            }
+            function onErblCleared() {
+                erblCursorBox.visible = false
+
+            }
+        }
     }
 }

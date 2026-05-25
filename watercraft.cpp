@@ -250,6 +250,26 @@ void Watercraft::buildHullGraphic(QPointF location, float headingDeg,
     target->setGeometry(builder.toGeometry());
 }
 
+int Watercraft::trailerOption() const
+{
+    return m_trailerOption;
+}
+
+void Watercraft::setTrailerOption(int newTrailerOption)
+{
+    m_trailerOption = newTrailerOption;
+}
+
+QColor Watercraft::trailerColor() const
+{
+    return m_trailerColor;
+}
+
+void Watercraft::setTrailerColor(const QColor &newTrailerColor)
+{
+    m_trailerColor = newTrailerColor;
+}
+
 void Watercraft::updatePreview(QPointF location)
 {
     buildHullGraphic(location, m_course, m_preview);

@@ -16,5 +16,6 @@
         <file>panels/VesselProfileEditor.qml</file>
         <file>panels/WeatherWindow.qml</file>
         <file>panels/AtmosphereWindow.qml</file>
+        <file>components/StatusBar.qml</file>
     </qresource>
 </RCC>

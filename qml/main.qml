@@ -18,9 +18,6 @@ Window {
     PanelManager {
         id: panelManager
     }
-
-
-
     // 1. BACKGROUND LAYER (Simulation/Map)
     SimulationView {
         id: simView
@@ -57,12 +54,12 @@ Window {
         anchors.right: parent.right
         height: 100
         z: 150
-
-        onZoomInRequested: mapActions.zoomIn()
-        onZoomOutRequested: mapActions.zoomOut()
-        onMeasureButtonClicked: topBar.rulerButton.checked ? simView.mapModel.activateRuler() : simView.mapModel.deactivateRuler()
+        chartMapView: simView.mapControl
+        chartMapModel: simView.mapModel
+        onZoomInRequested: simView.mapModel.setMapScale(simView.mapModel.currentMapScale * 0.5)
+        onZoomOutRequested: simView.mapModel.setMapScale(simView.mapModel.currentMapScale * 2.0)
+        onMeasureButtonClicked: simView.mapModel.activateRuler()
         onAddMapButtonClicked: encFileDialog.open()
-
     }
     FileDialog {
         id: encFileDialog
@@ -168,7 +165,7 @@ Window {
                 function onPositionChanged() {
                     // Because of the 'Behavior' above, the animatedX/Y/Heading
                     // values will slide smoothly to the new coordinates.
-                    simView.mapModel.movingWatercraft(physicsBridge.shipX,physicsBridge.shipY,physicsBridge.shipHeading)
+                    simView.mapModel.movingWatercraft(physicsBridge.shipX,physicsBridge.shipY,physicsBridge.shipHeading,physicsBridge.shipSpeed)
                 }
             }
         // id: shipManager
@@ -221,6 +218,50 @@ Window {
                     simView.mapModel.startPlacingWatercraft(shipName, shipColor)
                 }
             }
+    }
+    function globalCameraLockClick(viewName)
+    {
+        if(viewName === "Bridge View"){
+            simView.mapModel.lockCamera()
         }
+    }
+    StatusBar {
+        id: bottomStatusBar
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        z: 200 // Ensure it layers clearly over the background views
+        depth: simView.currentDepth
+        latitude: {
+            var rawStr = simView.currentEcdisCoords
+            // Safety check: if string is empty, null, or undefined, show placeholder
+            if (!rawStr || typeof rawStr !== "string")
+                return "00°00.000N"
+
+            // Split by any sequence of spaces
+            var parts = rawStr.trim().split(/\s+/)
+
+            // parts[0] = "00", parts[1] = "00.000N"
+            if (parts.length >= 2) {
+                return parts[0] + "°" + parts[1]
+            }
+            return "00°00.000N"
+        }
+
+        longitude: {
+            var rawStr = simView.currentEcdisCoords
+            if (!rawStr || typeof rawStr !== "string")
+                return "000°00.000W"
+
+            var parts = rawStr.trim().split(/\s+/)
+
+            // parts[2] = "000", parts[3] = "00.000W"
+            if (parts.length >= 4) {
+                return parts[2] + "°" + parts[3]
+            }
+            return "000°00.000W"
+        }
+        mapScale: simView.mapModel.currentMapScale
+    }
 }
 

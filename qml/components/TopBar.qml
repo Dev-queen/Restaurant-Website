@@ -11,7 +11,8 @@ Rectangle {
     anchors.left: parent.left
     anchors.right: parent.right
 
-    property alias rulerButton: rulerBtn
+    property alias chartMapView: chartScaleSelector.mapView
+    property alias chartMapModel: chartScaleSelector.mapModel
 
     signal zoomInRequested()
     signal zoomOutRequested()
@@ -136,11 +137,9 @@ Rectangle {
 
             ToolbarButton { iconPath: "qrc:/icons/select.svg"; toolTip: "Selection Tool" }
             ToolbarButton {
-                id: rulerBtn
                 iconPath: "qrc:/icons/ruler.svg";
                 toolTip: "Measure Distance";
-                checkable: true
-                onCheckedChanged: topBar.measureButtonClicked()
+                onClicked: topBar.measureButtonClicked()
             }
             ToolbarButton {
                 iconPath: "qrc:/icons/zoom-in.svg"
@@ -151,6 +150,9 @@ Rectangle {
                 iconPath: "qrc:/icons/zoom-out.svg"
                 toolTip: "Zoom Out"
                 onClicked: topBar.zoomOutRequested()
+            }
+            ChartScaleSelector{
+                id:chartScaleSelector
             }
 
             VerticalDivider {}
@@ -204,4 +206,123 @@ Rectangle {
         }
         ToolTip.visible: mouseArea.containsMouse && toolTip !== ""; ToolTip.text: toolTip
     }
+    component ChartScaleSelector : Item {
+            id: chartSelectorRoot
+            property var mapView: null
+            property var mapModel: null
+            property string textColor: "#0d6aff"
+            property string borderColor: "#cbd5e1"
+            property string backgroundColor: "#e9ebf0"
+            // This binding points to the Q_PROPERTY in your C++ Display_s57_chart
+            readonly property real currentScale: (mapModel && !isNaN(mapModel.currentMapScale) && mapModel.currentMapScale > 0)
+                                                 ? mapModel.currentMapScale
+                                                 : 10000
+            readonly property var scaleValues: generateStandardScales()
+            function generateStandardScales() {
+                let scales = [];
+                let current = 100;
+                let max = 6000000;
+
+                scales.push(current);
+
+                while (current < max) {
+                    // Dynamically calculate multiplier based on the length of the current number
+                    // 100-999 -> mult=1 (step 50)
+                    // 1000-9999 -> mult=2 (step 500)
+                    // 10000-99999 -> mult=3 (step 5000)...
+                    let mult = Math.floor(Math.log10(current)) - 1;
+                    let step = 5 * (10 ** mult);
+
+                    current += step;
+
+                    // Prevent overshooting the 6,000,000 limit
+                    if (current >= max) {
+                        scales.push(max);
+                        break;
+                    }
+
+                    scales.push(current);
+                }
+
+                return scales;
+            }
+            implicitWidth: 100
+            implicitHeight: 30
+
+            // This ensures the display updates if you zoom with mouse wheel
+            Connections {
+                target: chartSelectorRoot.mapView ? chartSelectorRoot.mapView : null
+                function onMapScaleChanged() {
+                    if (chartSelectorRoot.mapModel) {
+                        chartSelectorRoot.mapModel.mapScaleChanged(); // Trigger C++ Notify
+                    }
+                }
+            }
+
+            Rectangle {
+                id: scaleSelector
+                anchors.fill: parent
+                radius: 4; color: backgroundColor; border.color: borderColor; border.width: 1
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "1 : " + Number(chartSelectorRoot.currentScale).toLocaleString(Qt.locale(), 'f', 0)
+                    color: textColor;
+                    font.pixelSize: 11;
+                    font.bold: true
+                    font.family: "Courier New"
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: scaleDropdown.visible = !scaleDropdown.visible
+                }
+
+                Rectangle {
+                    id: scaleDropdown
+                    visible: false
+                    width: 110
+                    height: Math.min(scaleListView.count * 28, 280)
+                    anchors.top: parent.bottom
+                    anchors.topMargin: 4
+                    anchors.right: parent.right
+                    color: backgroundColor; border.color: borderColor; border.width: 1; radius: 4; z: 2000; clip: true
+
+                    ListView {
+                        id: scaleListView
+                        anchors.fill: parent
+                        model: scaleValues
+                        delegate: Rectangle {
+                            width: scaleListView.width; height: 28
+                            color: delegateMouse.containsMouse ? "#334155" : "transparent"
+
+                            readonly property bool isCurrent: Math.abs(chartSelectorRoot.currentScale - modelData) < modelData * 0.1
+                            border.color: isCurrent ? borderColor : "transparent"
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "1 : " + Number(modelData).toLocaleString(Qt.locale(), 'f', 0)
+                                color: isCurrent ? textColor : textColor; font.pixelSize: 11
+                            }
+
+                            MouseArea {
+                                id: delegateMouse; anchors.fill: parent; hoverEnabled: true
+                                onClicked: {
+                                    if (chartSelectorRoot.mapModel) {
+                                        chartSelectorRoot.mapModel.setMapScale(modelData)
+                                    }
+                                    scaleDropdown.visible = false
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            TapHandler {
+                target: null
+                enabled: scaleDropdown.visible
+                onTapped: scaleDropdown.visible = false
+            }
+        }
 }

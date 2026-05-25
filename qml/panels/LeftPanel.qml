@@ -247,7 +247,9 @@ ScrollView {
                                     id: camMouse
                                     anchors.fill: parent
                                     hoverEnabled: true
-                                    onClicked: console.log(modelData + " clicked for " + currentShipName)
+                                    onClicked: {
+                                        root.globalCameraLockClick(modelData);
+                                    }
                                 }
                             }
                         }

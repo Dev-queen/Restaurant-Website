@@ -12,7 +12,8 @@ class MapQuickView;
 #include "Point.h"
 #include "watercraft.h"
 #include <QFileInfo>
-
+#include "TrailOptions.h"
+#include "contourtrendoption.h"
 Q_MOC_INCLUDE("MapQuickView.h")
 
 class Display_s57_chart : public QObject
@@ -25,11 +26,15 @@ class Display_s57_chart : public QObject
     Q_PROPERTY(bool hasSelectedWatercraft READ hasSelectedWatercraft NOTIFY selectedWatercraftChanged)
     Q_PROPERTY(Watercraft* selectedWatercraft READ selectedWatercraft NOTIFY selectedWatercraftChanged)
     Q_PROPERTY(Watercraft* primaryShip READ primaryShip WRITE setPrimaryShip NOTIFY primaryShipChanged FINAL)
+    Q_PROPERTY(bool cameraLock READ cameraLock WRITE setCameraLock NOTIFY cameraSettingsChanged FINAL)
+    Q_PROPERTY(double currentMapScale READ currentMapScale NOTIFY mapScaleChanged)
+    Q_PROPERTY(int trailPeriodSeconds READ trailPeriodSeconds WRITE setTrailPeriodSeconds NOTIFY trailSettingsChanged)
+    Q_PROPERTY(int trailDurationMinutes READ trailDurationMinutes WRITE setTrailDurationMinutes NOTIFY trailSettingsChanged)
+    Q_PROPERTY(bool erblActive READ erblActive NOTIFY erblActiveChanged FINAL)
+    Q_PROPERTY(bool erblOriginSet READ erblOriginSet NOTIFY erblOriginSetChanged FINAL)
 public:
     explicit Display_s57_chart(QObject *parent = nullptr);
     ~Display_s57_chart() override;
-    Q_INVOKABLE void zoomIn();
-    Q_INVOKABLE void zoomOut();
 
 
     // ── Getters ──────────────────────────────────────────────────────────────
@@ -44,10 +49,16 @@ public:
     // ── Ruler ────────────────────────────────────────────────────────────────
     Q_INVOKABLE void activateRuler();
     Q_INVOKABLE void deactivateRuler();
-
+    Q_INVOKABLE void setERBLOriginalPoint(double screenX, double screenY);
+    Q_INVOKABLE void updateERBLLine(double screenX, double screenY);
+    bool erblActive() const;
+    bool erblOriginSet() const;
     // ── Map utils ────────────────────────────────────────────────────────────
     Q_INVOKABLE QPointF screenToLocation(double x, double y);
-
+    Q_INVOKABLE QString screenToEcdisCoordinate(double x, double y);
+    Q_INVOKABLE void setMapScale(double scale);
+    double currentMapScale() const;
+    Q_INVOKABLE void identifyDepthAtScreen(double screenX, double screenY);
     // ── Watercraft placement ──────────────────────────────────────────────────
     Q_INVOKABLE void startPlacingWatercraft(const QString& name,const QColor& color);
     Q_INVOKABLE void cancelPlacing();
@@ -62,17 +73,34 @@ public:
     Q_INVOKABLE void updateReplacingOrRotating(double screenX, double screenY);
     Q_INVOKABLE void confirmPlaceOrRotate(double screenX, double screenY);
     Q_INVOKABLE void selectedWatercraftInfo();
-
     // ── Watercraft moving ──────────────────────────────────────────────
-    Q_INVOKABLE void movingWatercraft(double lat , double lon,double heading);
-
+    Q_INVOKABLE void movingWatercraft(double lat , double lon,double heading,double surge);
+    // ── Trend options ──────────────────────────────────────────────
+    Q_INVOKABLE void setTrendSteps(int steps);
+    Q_INVOKABLE void setTrendMinutes(int minutes);
+    Q_INVOKABLE void setTrendEnabled(bool enabled);
+    // ── Trailer options ──────────────────────────────────────────────
+    Q_INVOKABLE void setTrailPeriodSeconds(int seconds);
+    Q_INVOKABLE void setTrailDurationMinutes(int minutes);
+    Q_INVOKABLE void clearTrail();
+    void activateTrailStrategy(int option);
+    int trailPeriodSeconds() const { return m_trailPeriodSeconds; }
+    int trailDurationMinutes() const { return m_trailDurationMinutes; }
     // ── Main Watercraft ──────────────────────────────────────────────
     Q_INVOKABLE void makeMainShip(QString watercraftName);
     Watercraft *primaryShip() const;
     void setPrimaryShip(Watercraft *newPrimaryShip);
 
+    // ── Camera ──────────────────────────────────────────────
+    Q_INVOKABLE void lockCamera();
+    bool cameraLock() const;
+    void setCameraLock(bool newCameraLock);
 signals:
     void mapViewChanged();
+    void erblActiveChanged();
+    void erblOriginSetChanged();
+    void erblUpdated(double rangNM, double rangeMeters, double bearingDeg);
+    void erblCleared();
     void rulerMeasured(double meters, double nauticalMiles);
     void placingWatercraftChanged();
     void replacingWatercraftChanged();
@@ -83,6 +111,11 @@ signals:
     void encLoadSuccess();
     void encLoadFailed(QString message);
     void primaryShipChanged();
+    void cameraSettingsChanged();
+    void mapScaleChanged();
+    void depthIdentified(QString depthText);
+    void trailSettingsChanged();
+    void trendChanged();
 private:
     Esri::ArcGISRuntime::MapQuickView* mapView() const;
     void setMapView(Esri::ArcGISRuntime::MapQuickView* mapView);
@@ -100,6 +133,19 @@ private:
     bool m_rulerActive            = false;
     bool m_waitingForSecondPoint  = false;
 
+    bool  m_erblActive         = false;
+    bool  m_erblOriginSet      = false;
+    Esri::ArcGISRuntime::Point m_erblOrigin;
+
+    // ERBL graphics
+    Esri::ArcGISRuntime::GraphicsOverlay* m_erblOverlay    = nullptr;
+    Esri::ArcGISRuntime::Graphic*         m_erblOriginDot  = nullptr;
+    Esri::ArcGISRuntime::Graphic*         m_erblLine       = nullptr;
+    Esri::ArcGISRuntime::Graphic*         m_erblEndDot     = nullptr;
+    Esri::ArcGISRuntime::Graphic*         m_erblRangRing   = nullptr;
+
+    void initERBL();
+    void clearERBLGraphics();
     // ── Watercraft ────────────────────────────────────────────────────────────
     Esri::ArcGISRuntime::GraphicsOverlay* m_watercraftOverlay  = nullptr;
     QList<Watercraft*>                    m_watercrafts;
@@ -110,6 +156,28 @@ private:
     bool m_placingWatercraft   = false;
     bool m_replacingWatercraft    = false;
     bool m_rotatingWatercraft  = false;
+    // ── Trailer ────────────────────────────────────────────────────────────
+    // Time-based trail
+    int     m_trailPeriodSeconds   = 30;   // stamp every 30 seconds
+    int     m_trailDurationMinutes = 60;   // keep 60 minutes of history
+    int     m_trailMaxStamps       = 0;    // calculated: duration*60 / period
+    double  m_elapsedSeconds       = 0.0;  // time since last stamp
+    double  m_totalElapsedSeconds  = 0.0;  // total time since trail started
+    // Timestamp labels
+    Esri::ArcGISRuntime::GraphicsOverlay* m_trailLabelOverlay = nullptr;
+    QList<Esri::ArcGISRuntime::Graphic*>  m_trailLabelGraphics;
+    void recalculateTrailSettings();
+    void addTimestampLabel(QPointF location, float headingDeg, double elapsedSeconds);
+    Esri::ArcGISRuntime::GraphicsOverlay* m_trailerOverlay = nullptr;
+    std::unique_ptr<TrailOptions>        m_trailStrategy;
+    QPointF                               m_lastTrailPoint;
+    int                                   m_currentTrail = 0;
+    //───────────────Trend───────────────
+    Esri::ArcGISRuntime::GraphicsOverlay* m_trendOverlay = nullptr;
+    QList<Esri::ArcGISRuntime::Graphic*>  m_trendGraphics;
+    ContourTrendOption* m_trend = nullptr;
+    // ── Camera ────────────────────────────────────────────────────────────
+    bool m_cameraLock                                       = false;
 };
 
 #endif // DISPLAY_S57_CHART_H

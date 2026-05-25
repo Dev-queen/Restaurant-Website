@@ -60,7 +60,13 @@ else()
     watercraft.h watercraft.cpp
     EnvironmentController.cpp
     EnvironmentController.h
-    networkbridge.h networkbridge.cpp)
+    networkbridge.h networkbridge.cpp
+    TrailOptions.h
+    dottrailoption.h dottrailoption.cpp
+    dashdottrailoption.h dashdottrailoption.cpp
+    contourtrailoption.h contourtrailoption.cpp
+    contourtrendoption.h contourtrendoption.cpp
+  )
   # IOS uses static Runtimecore Framework
   if(IOS)
     # Workaround for the CMake version of https://bugreports.qt.io/browse/QTBUG-129651
