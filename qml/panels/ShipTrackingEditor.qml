@@ -13,16 +13,63 @@ Popup {
     anchors.centerIn: Overlay.overlay
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
-    property color trackingLineColor: "#ef4444" 
+    // State management for the tabs
+    property string activeTarget: "Main"
+    property color trackingLineColor: "#ef4444"
+
+    // buffer
+    property var targetData: {
+        "Main": { "duration": 30, "period": 10, "timestampIdx": 1, "color": "#ef4444" },
+        "Target 1": { "duration": 30, "period": 10, "timestampIdx": 1, "color": "#ef4444" },
+        "Target 2": { "duration": 30, "period": 10, "timestampIdx": 1, "color": "#ef4444" }
+    }
+
+    // Initialize UI when opening
+    onOpened: {
+        activeTarget = "Main"
+        let data = targetData["Main"]
+        durationSpin.value = data.duration
+        periodSpin.value = data.period
+        timestampCombo.currentIndex = data.timestampIdx
+        trackingLineColor = data.color
+    }
 
     Overlay.modal: Rectangle { color: "#80000000" }
 
-    signal applyTrackingRequested(int duration, int period, double timestamp, color trackColor)
+    signal applyTrackingRequested(string target, int duration, int period, double timestamp, color trackColor)
 
     background: Rectangle {
-        color: "#f8fafc" 
+        color: "#f8fafc"
         radius: 8
         border.color: "#cbd5e1"
+    }
+
+    // --- NEW: Top Right Close (X) Button ---
+    Rectangle {
+        z: 10
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.margins: 15
+        width: 30
+        height: 30
+        radius: 15
+        color: closeHoverArea.containsMouse ? "#e2e8f0" : "transparent"
+
+        Text {
+            text: "✕"
+            anchors.centerIn: parent
+            font.pixelSize: 16
+            font.bold: true
+            color: "#64748b"
+        }
+
+        MouseArea {
+            id: closeHoverArea
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: trackingPopup.close()
+        }
     }
 
     ColumnLayout {
@@ -62,6 +109,56 @@ Popup {
                 anchors.margins: 25
                 spacing: 20
 
+                // Target Selection Tabs (Segmented Control)
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 40
+                    spacing: 0
+
+                    Repeater {
+                        model: ["Main", "Target 1", "Target 2"]
+                        delegate: Rectangle {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            color: trackingPopup.activeTarget === modelData ? "#2563eb" : "#f8fafc"
+                            border.color: "#cbd5e1"
+                            border.width: 1
+
+                            Text {
+                                text: modelData
+                                anchors.centerIn: parent
+                                color: trackingPopup.activeTarget === modelData ? "white" : "#64748b"
+                                font.bold: true
+                                font.pixelSize: 13
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    // 1. Save current UI values into the activeTarget entry
+                                    targetData[trackingPopup.activeTarget] = {
+                                        "duration": durationSpin.value,
+                                        "period": periodSpin.value,
+                                        "timestampIdx": timestampCombo.currentIndex,
+                                        "color": trackingPopup.trackingLineColor
+                                    }
+
+                                    // 2. Switch the active target
+                                    trackingPopup.activeTarget = modelData
+
+                                    // 3. Load the values for the new activeTarget into the UI
+                                    let newData = targetData[modelData]
+                                    durationSpin.value = newData.duration
+                                    periodSpin.value = newData.period
+                                    timestampCombo.currentIndex = newData.timestampIdx
+                                    trackingPopup.trackingLineColor = newData.color
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // Graphic Vector/Contour Placeholder
                 Rectangle {
                     Layout.fillWidth: true
@@ -69,7 +166,7 @@ Popup {
                     color: "#cbd5e1"
                     radius: 6
                     clip: true
-                    
+
                     ColumnLayout {
                         anchors.centerIn: parent
                         spacing: 6
@@ -81,7 +178,7 @@ Popup {
                             Layout.alignment: Qt.AlignHCenter
                         }
                         Text {
-                            text: "(Displaying contour series, path histories, and historical intervals)"
+                            text: "(Displaying contour series, path histories, and historical intervals for " + trackingPopup.activeTarget + ")"
                             font.pixelSize: 11
                             color: "#64748b"
                             Layout.alignment: Qt.AlignHCenter
@@ -89,7 +186,7 @@ Popup {
                     }
                 }
 
-                // Dual Inputs: Duration and Period with Custom Enterprise Styling
+                // Dual Inputs: Duration and Period
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 20
@@ -105,8 +202,7 @@ Popup {
                             value: 30
                             Layout.fillWidth: true
                             editable: true
-                            
-                            // Clean Enterprise Styling Override
+
                             background: Rectangle {
                                 implicitWidth: 140
                                 implicitHeight: 40
@@ -127,7 +223,7 @@ Popup {
                             value: 10
                             Layout.fillWidth: true
                             editable: true
-                            
+
                             background: Rectangle {
                                 implicitWidth: 140
                                 implicitHeight: 40
@@ -138,7 +234,7 @@ Popup {
                     }
                 }
 
-                // Time Stamp Interval Custom ComboBox Dropdown
+                // Time Stamp Interval ComboBox
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 5
@@ -148,7 +244,7 @@ Popup {
                         Layout.fillWidth: true
                         model: ["0 min", "1.5 min", "10 min"]
                         currentIndex: 1
-                        
+
                         delegate: ItemDelegate {
                             width: timestampCombo.width
                             text: modelData
@@ -158,10 +254,10 @@ Popup {
                             }
                         }
 
-                        background: Rectangle { 
+                        background: Rectangle {
                             implicitHeight: 40
                             border.color: "#e2e8f0"
-                            radius: 4 
+                            radius: 4
                         }
                     }
                 }
@@ -211,12 +307,7 @@ Popup {
                 color: "transparent"
                 border.color: "#cbd5e1"
                 radius: 4
-                Text {
-                    text: "CANCEL"
-                    color: "#64748b"
-                    font.bold: true
-                    anchors.centerIn: parent
-                }
+                Text { text: "CANCEL"; color: "#64748b"; font.bold: true; anchors.centerIn: parent }
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
@@ -229,28 +320,37 @@ Popup {
                 height: 42
                 color: applyBtnMouse.pressed ? "#1d4ed8" : "#2563eb"
                 radius: 4
-                Text {
-                    text: "SAVE CHANGES"
-                    color: "white"
-                    font.bold: true
-                    anchors.centerIn: parent
-                }
+                Text { text: "SAVE CHANGES"; color: "white"; font.bold: true; anchors.centerIn: parent }
                 MouseArea {
                     id: applyBtnMouse
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        let tsVal = 0.0;
-                        if (timestampCombo.currentIndex === 1) tsVal = 1.5;
-                        if (timestampCombo.currentIndex === 2) tsVal = 10.0;
+                        // 1. Update the local buffer for the active tab first
+                        targetData[activeTarget] = {
+                            "duration": durationSpin.value,
+                            "period": periodSpin.value,
+                            "timestampIdx": timestampCombo.currentIndex,
+                            "color": trackingLineColor
+                        }
 
+                        // 2. Fetch the data strictly for the CURRENT tab
+                        let data = targetData[activeTarget]
+                        let tsVal = (data.timestampIdx === 1) ? 1.5 : (data.timestampIdx === 2 ? 10.0 : 0.0)
+
+                        console.log("Applying Config for [", activeTarget, "] -> Duration:", data.duration,
+                                    "Period:", data.period, "Timestamp:", tsVal, "Color:", data.color)
+
+                        // 3. Emit the signal ONLY for the activeTarget
                         trackingPopup.applyTrackingRequested(
-                            durationSpin.value, 
-                            periodSpin.value, 
-                            tsVal, 
-                            trackingPopup.trackingLineColor
+                            activeTarget,
+                            data.duration,
+                            data.period,
+                            tsVal,
+                            data.color
                         )
-                        trackingPopup.close()
+
+                        // Note: trackingPopup.close() removed here so the window stays open!
                     }
                 }
             }

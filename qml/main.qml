@@ -317,8 +317,8 @@ Window {
         mapScale: simView.mapModel.currentMapScale
     ShipTrackingEditor {
             id: trackingEditorDialog
-            onApplyTrackingRequested: function(duration, period, timestamp, trackColor) {
-                console.log("Applying Tracking Configuration -> Duration:", duration, "Period:", period, "Timestamp Interval:", timestamp, "Color hex:", trackColor)
+            onApplyTrackingRequested: function(target, duration, period, timestamp, trackColor) {
+                console.log("qml: Applying Tracking Configuration -> Target:", target, "Duration:", duration, "Period:", period, "Timestamp Interval:", timestamp, "Color hex:", trackColor)
 
                 // Connect parameters here directly to your custom C++ map view model hooks if applicable
                 // Example: simView.mapModel.setTrackingParameters(duration, period, timestamp, trackColor)
