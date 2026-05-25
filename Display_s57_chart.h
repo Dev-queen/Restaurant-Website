@@ -32,9 +32,23 @@ class Display_s57_chart : public QObject
     Q_PROPERTY(int trailDurationMinutes READ trailDurationMinutes WRITE setTrailDurationMinutes NOTIFY trailSettingsChanged)
     Q_PROPERTY(bool erblActive READ erblActive NOTIFY erblActiveChanged FINAL)
     Q_PROPERTY(bool erblOriginSet READ erblOriginSet NOTIFY erblOriginSetChanged FINAL)
+    Q_PROPERTY(bool centerModeActive READ centerModeActive WRITE setCenterModeActive NOTIFY centerModeActiveChanged)
 public:
     explicit Display_s57_chart(QObject *parent = nullptr);
     ~Display_s57_chart() override;
+
+    // ── Zoom Area ────────────────────────────────────────────────────────────
+    Q_INVOKABLE void activateZoomArea();
+    Q_INVOKABLE void deactivateZoomArea();
+
+    // ── zoom box ─────────────────────────────────────────────────────
+    Q_INVOKABLE void startZoomBox(double screenX, double screenY);
+    Q_INVOKABLE void updateZoomBox(double screenX, double screenY);
+    Q_INVOKABLE void finishZoomBox(double screenX, double screenY);
+    //──chart centering─────────────────────────────────────────────────────
+    Q_INVOKABLE void activateChartCentering();
+    Q_INVOKABLE void deactivateChartCentering();
+    Q_INVOKABLE void panMapCenter(int dx, int dy);
 
 
     // ── Getters ──────────────────────────────────────────────────────────────
@@ -90,11 +104,17 @@ public:
     Q_INVOKABLE void makeMainShip(QString watercraftName);
     Watercraft *primaryShip() const;
     void setPrimaryShip(Watercraft *newPrimaryShip);
-
     // ── Camera ──────────────────────────────────────────────
     Q_INVOKABLE void lockCamera();
     bool cameraLock() const;
     void setCameraLock(bool newCameraLock);
+    bool centerModeActive() const { return m_centerModeActive; }
+    void setCenterModeActive(bool active) {
+        if (m_centerModeActive == active) return;
+        m_centerModeActive = active;
+        emit centerModeActiveChanged();
+    }
+
 signals:
     void mapViewChanged();
     void erblActiveChanged();
@@ -116,6 +136,7 @@ signals:
     void depthIdentified(QString depthText);
     void trailSettingsChanged();
     void trendChanged();
+    void centerModeActiveChanged();
 private:
     Esri::ArcGISRuntime::MapQuickView* mapView() const;
     void setMapView(Esri::ArcGISRuntime::MapQuickView* mapView);
@@ -126,6 +147,7 @@ private:
     Esri::ArcGISRuntime::Map*            m_map             = nullptr;
     Esri::ArcGISRuntime::MapQuickView*   m_mapView         = nullptr;
     Esri::ArcGISRuntime::EncExchangeSet* m_encExchangeSet  = nullptr;
+
 
     // ── Ruler ─────────────────────────────────────────────────────────────────
     Esri::ArcGISRuntime::GraphicsOverlay* m_rulerOverlay        = nullptr;
@@ -178,6 +200,13 @@ private:
     ContourTrendOption* m_trend = nullptr;
     // ── Camera ────────────────────────────────────────────────────────────
     bool m_cameraLock                                       = false;
+
+    //──zooms area ────────────────────────────────────────────────────────────
+    Esri::ArcGISRuntime::GraphicsOverlay* m_zoomOverlay = nullptr;
+    Esri::ArcGISRuntime::Graphic* m_zoomGraphic = nullptr;
+    Esri::ArcGISRuntime::Point m_zoomStartPoint;
+    bool m_zoomAreaActive = false;
+    bool m_centerModeActive = false;
 };
 
 #endif // DISPLAY_S57_CHART_H

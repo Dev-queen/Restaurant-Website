@@ -1,8 +1,7 @@
 // MapController.qml
-
 import QtQuick
 
-QtObject {
+Item {
     id: controller
 
     // Linked to simView.mapModel in main.qml
@@ -25,27 +24,56 @@ QtObject {
             console.warn("MapController Error: targetMapModel is null!");
         }
     }
-}
-/*import QtQuick
 
-QtObject {
-    id: controller
+    // --- CHART CENTERING SHORTCUTS ---
 
-    // This MUST be here so the rest of the app can send the C++ model to it
-    property var targetMapModel: null
-
-    function zoomIn() {
-        if (targetMapModel) {
-            targetMapModel.zoomIn();
-        } else {
-            console.log("MapController: No model linked yet!");
+    // Toggle Centering Mode
+    Shortcut {
+        sequence: "Ctrl+Alt+C"
+        onActivated: {
+            if (targetMapModel) {
+                // Toggle the C++ property directly
+                targetMapModel.centerModeActive = !targetMapModel.centerModeActive
+            }
         }
     }
 
-    function zoomOut() {
-        if (targetMapModel) {
-            targetMapModel.zoomOut();
+    // Shift + Arrows for directional panning (Only active when centering mode is on)
+    Shortcut {
+        sequence: "Shift+Left"
+        onActivated: {
+            if (targetMapModel && targetMapModel.centerModeActive) {
+                targetMapModel.panMapCenter(-1, 0)
+            }
+        }
+    }
+
+    Shortcut {
+        sequence: "Shift+Right"
+        onActivated: {
+            if (targetMapModel && targetMapModel.centerModeActive) {
+                targetMapModel.panMapCenter(1, 0)
+            }
+        }
+    }
+
+    Shortcut {
+        sequence: "Shift+Up"
+        onActivated: {
+            if (targetMapModel && targetMapModel.centerModeActive) {
+                // Screen coordinates: 0 is top, so UP is a negative Y shift
+                targetMapModel.panMapCenter(0, -1)
+            }
+        }
+    }
+
+    Shortcut {
+        sequence: "Shift+Down"
+        onActivated: {
+            if (targetMapModel && targetMapModel.centerModeActive) {
+                // Screen coordinates: DOWN is a positive Y shift
+                targetMapModel.panMapCenter(0, 1)
+            }
         }
     }
 }
-*/

@@ -48,6 +48,39 @@ Item {
             hoverEnabled: true
             acceptedButtons: Qt.NoButton   // ← key: never consumes clicks
             z: 1
+            onReleased: (mouse)=> {
+                            if (mouse.button === Qt.LeftButton && topBar.zoomAreaButton.checked) {
+                                // Finish drawing and execute the zoom!
+                                simView.mapModel.finishZoomBox(mouse.x, mouse.y)
+
+                                // Optional: Uncheck the button automatically after zooming once
+                                topBar.zoomAreaButton.checked = false
+                            } else {
+                                mouse.accepted = false
+                            }
+                        }
+            onPressed: (mouse)=> {
+                           if (mouse.button === Qt.RightButton) {
+                               // 1. If a tool is active, cancel it and consume the click
+                               if (topBar.zoomAreaButton.checked) {
+                                   topBar.zoomAreaButton.checked = false
+                                   mouse.accepted = true
+                               } else {
+                                   // 2. CRITICAL: If no tools are active, let the right-click pass
+                                   // through to the C++ map so it can trigger the Context Menu!
+                                   mouse.accepted = false
+                               }
+                           }
+                           else if (mouse.button === Qt.LeftButton && topBar.zoomAreaButton.checked) {
+                               // Start drawing the zoom box
+                               simView.mapModel.startZoomBox(mouse.x, mouse.y)
+                               mouse.accepted = true
+                           }
+                           else {
+                               // Let standard map panning and left-click vessel selection work
+                               mouse.accepted = false
+                           }
+                       }
             onPositionChanged: function(mouse) {
                 currentMouseX = mouse.x
                 currentMouseY = mouse.y
@@ -72,6 +105,13 @@ Item {
 
                 if (displayChart.replacingWatercraft || displayChart.rotatingWatercraft)
                     displayChart.updateReplacingOrRotating(mouse.x, mouse.y)
+                // ZoomArea Button
+                if (topBar.zoomAreaButton.checked && pressed) {
+                    // Update the rectangle as you drag
+                    displayChart.updateZoomBox(mouse.x, mouse.y)
+                } else {
+                    mouse.accepted = false
+                }
                 displayChart.identifyDepthAtScreen(mouse.x,mouse.y)
             }
             Timer {

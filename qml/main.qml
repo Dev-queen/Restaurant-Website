@@ -29,6 +29,66 @@ Window {
             id: mapActions
             targetMapModel: simView.mapModel
         }
+    Connections {
+            target: simView.mapModel
+            function onCenterModeActiveChanged() {
+                topBar.centerModeButton.checked = simView.mapModel.centerModeActive
+            }
+    }
+
+    // --- MOUSE OVERLAY FOR RIGHT-CLICK CANCEL & ZOOM AREA ---
+    // MouseArea {
+    //     anchors.fill: simView
+    //     acceptedButtons: Qt.LeftButton | Qt.RightButton
+    //     hoverEnabled: true
+
+    //     enabled: topBar.zoomAreaButton.checked || topBar.rulerButton.checked || simView.mapModel.placingWatercraft
+
+    //     onPressed: (mouse)=> {
+    //                 if (mouse.button === Qt.RightButton) {
+    //                     // 1. If a tool is active, cancel it and consume the click
+    //                     if (topBar.zoomAreaButton.checked || topBar.rulerButton.checked) {
+    //                         topBar.zoomAreaButton.checked = false
+    //                         topBar.rulerButton.checked = false
+    //                         mouse.accepted = true
+    //                     } else {
+    //                         // 2. CRITICAL: If no tools are active, let the right-click pass
+    //                         // through to the C++ map so it can trigger the Context Menu!
+    //                         mouse.accepted = false
+    //                     }
+    //                 }
+    //                 else if (mouse.button === Qt.LeftButton && topBar.zoomAreaButton.checked) {
+    //                     // Start drawing the zoom box
+    //                     simView.mapModel.startZoomBox(mouse.x, mouse.y)
+    //                     mouse.accepted = true
+    //                 }
+    //                 else {
+    //                     // Let standard map panning and left-click vessel selection work
+    //                     mouse.accepted = false
+    //                 }
+    //             }
+
+    //     onPositionChanged: (mouse)=> {
+    //         if (topBar.zoomAreaButton.checked && pressed) {
+    //             // Update the rectangle as you drag
+    //             simView.mapModel.updateZoomBox(mouse.x, mouse.y)
+    //         } else {
+    //             mouse.accepted = false
+    //         }
+    //     }
+
+    //     onReleased: (mouse)=> {
+    //         if (mouse.button === Qt.LeftButton && topBar.zoomAreaButton.checked) {
+    //             // Finish drawing and execute the zoom!
+    //             simView.mapModel.finishZoomBox(mouse.x, mouse.y)
+
+    //             // Optional: Uncheck the button automatically after zooming once
+    //             topBar.zoomAreaButton.checked = false
+    //         } else {
+    //             mouse.accepted = false
+    //         }
+    //     }
+    // }
 
     // 2. INTERLAYS (Dim background when panels are open)
     Rectangle {
@@ -60,6 +120,24 @@ Window {
         onZoomOutRequested: simView.mapModel.setMapScale(simView.mapModel.currentMapScale * 2.0)
         onMeasureButtonClicked: simView.mapModel.activateRuler()
         onAddMapButtonClicked: encFileDialog.open()
+        onZoomAreaButtonClicked: topBar.zoomAreaButton.checked ? simView.mapModel.activateZoomArea() : simView.mapModel.deactivateZoomArea()
+
+        //forwarding request to msg broker
+        onStartSessionRequested: function(state) {
+            console.log("Sending command to broker:", state)
+
+            // Assuming your NetworkBridge exposes a C_INVOKABLE method to send messages
+            physicsBridge.sendSessionCommand(state)
+                }
+
+        onPauseSessionRequested: function(state) {
+            console.log("Sending command to broker:", state)
+            physicsBridge.sendSessionCommand(state)
+        }
+        onCenterModeButtonClicked: {
+            // Synchronize the C++ state with the button state
+            simView.mapModel.centerModeActive = topBar.centerModeButton.checked
+        }
     }
     FileDialog {
         id: encFileDialog
@@ -102,8 +180,8 @@ Window {
 
                     // Moved from Right Sidebar
                     SidebarButton { iconPath: "../../icons/monitor.svg"; onClicked: panelManager.openRight("monitoring");toolTipText:"monitoring" }
-                    SidebarButton { iconPath: "../../icons/log.svg"; onClicked: panelManager.openRight("log") }
-                    SidebarButton { iconPath: "../../icons/chat.svg"; onClicked: panelManager.openRight("chat") }
+                    SidebarButton { iconPath: "../../icons/centre.svg"; onClicked: trackingEditorDialog.open();toolTipText: "Ship Tracking Options" }
+
                 }
     }
 
@@ -262,6 +340,26 @@ Window {
             return "000°00.000W"
         }
         mapScale: simView.mapModel.currentMapScale
+    ShipTrackingEditor {
+            id: trackingEditorDialog
+            onApplyTrackingRequested: function(duration, period, timestamp, trackColor) {
+                console.log("Applying Tracking Configuration -> Duration:", duration, "Period:", period, "Timestamp Interval:", timestamp, "Color hex:", trackColor)
+
+                // Connect parameters here directly to your custom C++ map view model hooks if applicable
+                // Example: simView.mapModel.setTrackingParameters(duration, period, timestamp, trackColor)
+            }
+        }
+
+
+    // --- ZOOM AREA KEYBOARD SHORTCUT ---
+    Shortcut {
+        sequence: "Ctrl+Z"
+        onActivated: {
+            // FIX: Use 'zoomAreaButton'
+            topBar.zoomAreaButton.checked = !topBar.zoomAreaButton.checked
+        }
+    }
     }
 }
+
 

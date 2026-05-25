@@ -23,6 +23,7 @@
 #include "LinearUnit.h"
 #include "Point.h"
 #include "PolylineBuilder.h"
+#include "SimpleFillSymbol.h"
 #include "SimpleLineSymbol.h"
 #include "SimpleMarkerSymbol.h"
 #include "SpatialReference.h"
@@ -89,11 +90,21 @@ void Display_s57_chart::setMapView(MapQuickView* mapView)
             {
                 if (mouse.button() == Qt::RightButton)
                 {
+                    if (m_centerModeActive) {
+                        deactivateChartCentering();
+                        return;
+                    }
                     if (m_selectedWatercraft)
                         emit showContextMenu();
                     return;
                 }
-
+                // 2. Left-click centers the chart if mode is active
+                if (m_centerModeActive)
+                {
+                    Point clickedPoint = m_mapView->screenToLocation(mouse.position().x(), mouse.position().y());
+                    m_mapView->setViewpointCenterAsync(clickedPoint);
+                    return; // Remain in centering mode until right-clicked
+                }
                 if (m_placingWatercraft)
                     updatePlacingShip(mouse.position().x(), mouse.position().y());
                 else if (m_replacingWatercraft || m_rotatingWatercraft)
@@ -848,4 +859,112 @@ void Display_s57_chart::lockCamera()
     if(!m_primaryShip)
         return;
     m_mapView->setViewpointAsync(Viewpoint(Point(m_primaryShip->getCurrentLocation().x(),m_primaryShip->getCurrentLocation().y()), 5000.0));
+}
+
+// ── Zoom Area Implementation ──────────────────────────────────────────────
+void Display_s57_chart::activateZoomArea()
+{
+    m_zoomAreaActive = true;
+
+    // Lazy initialize the drawing overlay the first time the tool is clicked
+    if (!m_zoomOverlay && m_mapView) {
+        m_zoomOverlay = new GraphicsOverlay(this);
+        m_mapView->graphicsOverlays()->append(m_zoomOverlay);
+
+        // Create a semi-transparent blue box with a solid blue border
+        SimpleLineSymbol* lineSymbol = new SimpleLineSymbol(SimpleLineSymbolStyle::Solid, QColor(Qt::blue), 2.0f, this);
+        SimpleFillSymbol* fillSymbol = new SimpleFillSymbol(SimpleFillSymbolStyle::Solid, QColor(0, 0, 255, 50), lineSymbol, this);
+
+        m_zoomGraphic = new Graphic(this);
+        m_zoomGraphic->setSymbol(fillSymbol);
+        m_zoomOverlay->graphics()->append(m_zoomGraphic);
+    }
+
+    if (m_zoomGraphic) {
+        m_zoomGraphic->setVisible(true);
+    }
+}
+
+void Display_s57_chart::deactivateZoomArea()
+{
+    m_zoomAreaActive = false;
+
+    // Hide and clear the box when the tool is disabled
+    if (m_zoomGraphic) {
+        m_zoomGraphic->setGeometry(Geometry());
+        m_zoomGraphic->setVisible(false);
+    }
+}
+
+// Triggered when the user clicks down
+void Display_s57_chart::startZoomBox(double screenX, double screenY)
+{
+    if (!m_zoomAreaActive || !m_mapView) return;
+
+    // Convert the screen pixels where they clicked into map coordinates
+    m_zoomStartPoint = m_mapView->screenToLocation(screenX, screenY);
+}
+
+// Triggered when the user drags the mouse
+void Display_s57_chart::updateZoomBox(double screenX, double screenY)
+{
+    if (!m_zoomAreaActive || !m_mapView || m_zoomStartPoint.isEmpty()) return;
+
+    // Calculate the envelope between the start point and the current drag point
+    Point currentPoint = m_mapView->screenToLocation(screenX, screenY);
+    Envelope env(m_zoomStartPoint, currentPoint);
+
+    // Update the visual blue box
+    m_zoomGraphic->setGeometry(env);
+}
+
+// Triggered when the user lets go of the mouse
+void Display_s57_chart::finishZoomBox(double screenX, double screenY)
+{
+    if (!m_zoomAreaActive || !m_mapView || m_zoomStartPoint.isEmpty()) return;
+
+    Point currentPoint = m_mapView->screenToLocation(screenX, screenY);
+    Envelope env(m_zoomStartPoint, currentPoint);
+
+    // Apply the zoom! (The '50' is pixel padding so the area isn't flush against the edges)
+    m_mapView->setViewpointGeometryAsync(env, 50);
+
+    // Clear the visual graphic and reset the starting point
+    m_zoomGraphic->setGeometry(Geometry());
+    m_zoomStartPoint = Point();
+}
+
+// ── Chart Centering ────────────────────────────────────────────────────────
+void Display_s57_chart::activateChartCentering()
+{
+    m_centerModeActive = true;
+    // You can emit a signal here if you want to change the QML cursor to the crosshair icon
+    qInfo() << "Chart Centering Activated";
+}
+
+void Display_s57_chart::deactivateChartCentering()
+{
+    m_centerModeActive = false;
+    qInfo() << "Chart Centering Deactivated";
+}
+
+void Display_s57_chart::panMapCenter(int dx, int dy)
+{
+    if (!m_mapView) return;
+
+    // Get the current center of the screen
+    double centerX = m_mapView->width() / 2.0;
+    double centerY = m_mapView->height() / 2.0;
+
+    // Shift by a fixed pixel amount (which naturally scales geodetically with the current zoom level)
+    // 50 pixels is a smooth increment. Adjust if you want faster/slower panning.
+    double shiftPixels = 50.0;
+
+    // Calculate new screen coordinates
+    double newScreenX = centerX + (dx * shiftPixels);
+    double newScreenY = centerY + (dy * shiftPixels);
+
+    // Convert the new shifted screen coordinate to map geometry and center it
+    Point newCenter = m_mapView->screenToLocation(newScreenX, newScreenY);
+    m_mapView->setViewpointCenterAsync(newCenter);
 }

@@ -18,6 +18,9 @@ class NetworkBridge : public QObject {
 public:
     explicit NetworkBridge(QObject *parent = nullptr);
 
+
+    Q_INVOKABLE void sendSessionCommand(int state);
+
     double shipX() const { return m_x; }
     double shipY() const { return m_y; }
     double shipHeading() const { return m_heading; }

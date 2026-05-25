@@ -1,4 +1,6 @@
-#include "NetworkBridge.h"
+#include "networkBridge.h"
+#include <QDebug>
+
 
 NetworkBridge::NetworkBridge(QObject *parent) : QObject(parent) {
     m_udpSocket = new QUdpSocket(this);
@@ -25,4 +27,21 @@ void NetworkBridge::processDatagrams() {
         // Notify QML that new data has arrived
         emit positionChanged();
     }
+}
+
+void NetworkBridge::sendSessionCommand(int state) {
+    // 1. Create the JSON message
+    QJsonObject obj;
+    obj["command"] = "session_control"; // Helps the broker know what this is
+    obj["state"] = state;               // 1 for Start, 0 for Pause
+
+    QJsonDocument doc(obj);
+    QByteArray data = doc.toJson(QJsonDocument::Compact);
+
+    // 2. Send it via UDP
+    // Replace "127.0.0.1" with the Broker's IP if it's on a different PC
+    // Replace 9001 with the port your Broker listens to for COMMANDS
+    m_udpSocket->writeDatagram(data, QHostAddress::LocalHost, 9001);
+
+    qDebug() << "Sent session command:" << state << "to Broker on port 9001";
 }

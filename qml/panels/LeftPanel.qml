@@ -13,8 +13,7 @@ ScrollView {
 
     property string section: "environment"
     contentWidth: availableWidth
-
-
+    property var mapModelBackend: null
     property ListModel vesselListModel: ListModel {}
 
     Rectangle {
@@ -129,6 +128,7 @@ ScrollView {
         id: trafficPanel
         ColumnLayout {
             spacing: 10
+            width: parent ? parent.width : 300
 
             // Add Vessel Text Link
             Item {
@@ -149,112 +149,126 @@ ScrollView {
                 }
             }
 
+        ColumnLayout{
+            Layout.fillWidth: true
+            spacing: 8
+                Repeater {
+                    model: leftPanel.vesselListModel
+                    delegate: Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 45
+                        radius: 6
+                        //border.color: "#e2e8f0"
+                        //color: "white"
+                        property bool isPrimaryShip: leftPanel.mapModelBackend && leftPanel.mapModelBackend.primaryShip && (leftPanel.mapModelBackend.primaryShip.name === model.shipName)
+                        border.color: isPrimaryShip ? "#0ea5e9" : "#e2e8f0"
+                        border.width: isPrimaryShip ? 2 : 1
+                        color: isPrimaryShip ? "#f0f9ff" : "white"
 
-            Repeater {
-                            model: leftPanel.vesselListModel
-                            delegate: Rectangle {
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.margins: 10
+                            spacing: 8
+
+                            // Use the shipColor defined in the editor
+                            Rectangle { width: 8; height: 8; radius: 4; color: model.shipColor || "#22c55e" }
+
+                            // Dynamically use the ship name
+                            Text {
+                                text: model.shipName + (isPrimaryShip ? " (HQ)" : "")
                                 Layout.fillWidth: true
-                                implicitHeight: 45
-                                radius: 6
-                                border.color: "#e2e8f0"
-                                color: "white"
+                                font.bold: true
+                                font.pixelSize: 12
+                                elide: Text.ElideRight // Truncates text with "..." if the name is too long
+                            }
 
-                                RowLayout {
-                                    anchors.fill: parent
-                                    anchors.margins: 10
-                                    spacing: 8
-
-                                    // Use the shipColor defined in the editor
-                                    Rectangle { width: 8; height: 8; radius: 4; color: model.shipColor || "#22c55e" }
-
-                                    // Dynamically use the ship name
-                                    Text {
-                                        text: model.shipName
-                                        Layout.fillWidth: true
-                                        font.bold: true
-                                        font.pixelSize: 12
-                                        elide: Text.ElideRight // Truncates text with "..." if the name is too long
-                                    }
-
-                                    // btn-1
-                                    Rectangle {
-                                        width: 50; height: 26; radius: 4
-                                        color: btn1Mouse.containsMouse ? "#e2e8f0" : "#f1f5f9"
-                                        border.color: "#cbd5e1"
-                                        Text { text: "Btn-1"; anchors.centerIn: parent; font.pixelSize: 10; color: "#334155"; font.bold: true }
-                                        MouseArea { id: btn1Mouse; anchors.fill: parent; hoverEnabled: true; onClicked: console.log("Btn-1 clicked for " + model.shipName) }
-                                    }
-
-                                    // btn-2
-                                    Rectangle {
-                                        width: 50; height: 26; radius: 4
-                                        color: btn2Mouse.containsMouse ? "#e2e8f0" : "#f1f5f9"
-                                        border.color: "#cbd5e1"
-                                        Text { text: "Btn-2"; anchors.centerIn: parent; font.pixelSize: 10; color: "#334155"; font.bold: true }
-                                        MouseArea { id: btn2Mouse; anchors.fill: parent; hoverEnabled: true; onClicked: console.log("Btn-2 clicked for " + model.shipName) }
-                                    }
-                                }
+                            // btn-1
+                            Rectangle {
+                                width: 50; height: 26; radius: 4
+                                color: btn1Mouse.containsMouse ? "#e2e8f0" : "#f1f5f9"
+                                border.color: "#cbd5e1"
+                                Text { text: "Btn-1"; anchors.centerIn: parent; font.pixelSize: 10; color: "#334155"; font.bold: true }
+                                MouseArea { id: btn1Mouse; anchors.fill: parent; hoverEnabled: true; onClicked: console.log("Btn-1 clicked for " + model.shipName) }
+                            }
+                            // btn-2
+                            Rectangle {
+                                width: 50; height: 26; radius: 4
+                                color: btn2Mouse.containsMouse ? "#e2e8f0" : "#f1f5f9"
+                                border.color: "#cbd5e1"
+                                Text { text: "Btn-2"; anchors.centerIn: parent; font.pixelSize: 10; color: "#334155"; font.bold: true }
+                                MouseArea { id: btn2Mouse; anchors.fill: parent; hoverEnabled: true; onClicked: console.log("Btn-2 clicked for " + model.shipName) }
                             }
                         }
                     }
                 }
+            }
+        }
+    }
 
 
     Component {
             id: cameraPanel
             ColumnLayout {
                 spacing: 15
-
+                width: parent ? parent.width : 300
                 // 2. DYNAMICALLY GENERATE ROWS FOR EACH VESSEL
-                Repeater {
-                    model: leftPanel.vesselListModel
-                    delegate: RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 5
-
-                        // Store the outer index so it doesn't get overwritten by the inner Repeater
-                        //property int shipIndex: index
-                        property string currentShipName: model.shipName
-
-                        // Ship Label
-                        Text {
-                            text: currentShipName
-                            color: "#1e293b"
-                            font.bold: true
-                            font.pixelSize: 12
-                            Layout.preferredWidth: 60 // Keeps labels perfectly aligned vertically
-                            elide: Text.ElideRight
-                        }
-
-                        // 3 Horizontal Buttons
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
                         Repeater {
-                            model: ["Bridge View", "Bow View", "Stern View"]
-                            Rectangle {
+                            model: leftPanel.vesselListModel
+                            delegate: RowLayout {
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 30
-                                radius: 4
-                                color: camMouse.pressed ? "#cbd5e1" : (camMouse.containsMouse ? "#e2e8f0" : "#f1f5f9")
-                                border.color: "#94a3b8"
+                                spacing: 8
 
+                                // Store the outer index so it doesn't get overwritten by the inner Repeater
+                                //property int shipIndex: index
+                                property string currentShipName: model.shipName
+
+                                // Ship Label
                                 Text {
-                                    anchors.centerIn: parent
-                                    text: modelData
-                                    font.pixelSize: 9
+                                    text: currentShipName
+                                    color: "#1e293b"
                                     font.bold: true
-                                    color: "#334155"
+                                    font.pixelSize: 12
+                                    Layout.preferredWidth: 70 // Keeps labels perfectly aligned vertically
+                                    elide: Text.ElideRight
                                 }
                                 MouseArea {
                                     id: camMouse
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     onClicked: {
-                                        root.globalCameraLockClick(modelData);
+                                        root.globalCameraLockClick(modelData);}
+
+                                // 3 Horizontal Buttons
+                                Repeater {
+                                    model: ["Bridge View", "Bow View", "Stern View"]
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: 30
+                                        radius: 4
+                                        color: camMouse.pressed ? "#cbd5e1" : (camMouse.containsMouse ? "#e2e8f0" : "#f1f5f9")
+                                        border.color: "#94a3b8"
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: modelData
+                                            font.pixelSize: 9
+                                            font.bold: true
+                                            color: "#334155"
+                                        }
+                                        MouseArea {
+                                            id: camMouse2
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            onClicked: console.log(modelData + " clicked for " + currentShipName)
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
-                }
+        }
 
                 Text {
                     text: "Elevation Control"
@@ -295,8 +309,4 @@ ScrollView {
             }
         }
     }
-
-
-
-
-
+}

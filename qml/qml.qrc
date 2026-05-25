@@ -17,5 +17,6 @@
         <file>panels/WeatherWindow.qml</file>
         <file>panels/AtmosphereWindow.qml</file>
         <file>components/StatusBar.qml</file>
+        <file>panels/ShipTrackingEditor.qml</file>
     </qresource>
 </RCC>

@@ -13,11 +13,21 @@ Rectangle {
 
     property alias chartMapView: chartScaleSelector.mapView
     property alias chartMapModel: chartScaleSelector.mapModel
+    property alias zoomAreaButton: zoomAreaBtn
+    property alias centerModeButton: centerBtn
+    signal centerModeButtonClicked()
 
     signal zoomInRequested()
     signal zoomOutRequested()
     signal measureButtonClicked()
     signal addMapButtonClicked()
+
+    //start and pause button
+    signal startSessionRequested(int state)
+    signal pauseSessionRequested(int state)
+
+    signal zoomAreaButtonClicked()
+
 
     ColumnLayout {
         anchors.fill: parent
@@ -87,25 +97,53 @@ Rectangle {
                 }
 
                 // End Session Button (Replaced 'Button' with 'Rectangle' + 'MouseArea')
+                // --- START SESSION BUTTON ---
                 Rectangle {
-                    id: endSessionBtn
-                    width: 110
+                    id: startSessionBtn
+                    width: 100
                     height: 32
                     radius: 6
-                    color: endSessionMouse.containsMouse ? "#ef4444" : "#f87171"
+                    // Green color palette
+                    color: startSessionMouse.containsMouse ? "#16a34a" : "#22c55e"
 
                     Text {
                         anchors.centerIn: parent
-                        text: "⏻ End Session"
+                        text: "▶ Start"
                         color: "white"
                         font.bold: true
                         font.pixelSize: 12
                     }
 
                     MouseArea {
-                        id: endSessionMouse
+                        id: startSessionMouse
                         anchors.fill: parent
                         hoverEnabled: true
+                        onClicked: topBar.startSessionRequested(1)
+                    }
+                }
+
+                // --- PAUSE SESSION BUTTON ---
+                Rectangle {
+                    id: pauseSessionBtn
+                    width: 100
+                    height: 32
+                    radius: 6
+                    // Amber/Orange color palette
+                    color: pauseSessionMouse.containsMouse ? "#d97706" : "#f59e0b"
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "⏸ Pause"
+                        color: "white"
+                        font.bold: true
+                        font.pixelSize: 12
+                    }
+
+                    MouseArea {
+                        id: pauseSessionMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onClicked: topBar.pauseSessionRequested(0)
                     }
                 }
             }
@@ -142,6 +180,15 @@ Rectangle {
                 onClicked: topBar.measureButtonClicked()
             }
             ToolbarButton {
+                id: zoomAreaBtn // Ensure this ID is unique!
+                iconPath: "qrc:/icons/zoom-area.svg"
+                toolTip: "Zoom Area"
+                checkable: true
+                onCheckedChanged: {
+                    topBar.zoomAreaButtonClicked()
+                }
+                }
+            ToolbarButton {
                 iconPath: "qrc:/icons/zoom-in.svg"
                 toolTip: "Zoom In"
                 onClicked: topBar.zoomInRequested()
@@ -151,10 +198,15 @@ Rectangle {
                 toolTip: "Zoom Out"
                 onClicked: topBar.zoomOutRequested()
             }
+            ToolbarButton {
+                id: centerBtn
+                iconPath: "qrc:/icons/log.svg" // Use an appropriate icon
+                toolTip: "Toggle Chart Centering (Ctrl+Alt+C)"
+                checkable: true
+                onClicked: topBar.centerModeButtonClicked()
+            }
             ChartScaleSelector{
                 id:chartScaleSelector
-            }
-
             VerticalDivider {}
             Item { Layout.fillWidth: true }
         }
@@ -325,4 +377,5 @@ Rectangle {
                 onTapped: scaleDropdown.visible = false
             }
         }
+    }
 }
