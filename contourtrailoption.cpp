@@ -11,6 +11,7 @@ using namespace Esri::ArcGISRuntime;
 void ContourTrailOption::initialize(GraphicsOverlay* overlay)
 {
     m_overlay = overlay;
+    setVisibilty(true);
     clear();
 }
 
@@ -31,7 +32,7 @@ void ContourTrailOption::addPoint(QPointF center, float headingDeg)
 
     SimpleLineSymbol* outline = new SimpleLineSymbol(
         SimpleLineSymbolStyle::Dash,
-        QColor(255, 255, 255, 120), 2.0f, nullptr);
+        m_color, 2.0f, nullptr);
 
     SimpleFillSymbol* fill = new SimpleFillSymbol(SimpleFillSymbolStyle::Null, QColor(0, 0, 0, 0), this);
     fill->setOutline(outline);
@@ -50,4 +51,7 @@ void ContourTrailOption::clear()
     if (m_overlay)
         m_overlay->graphics()->clear();
     m_stamps.clear();
+}
+void ContourTrailOption::setVisibilty(bool vis){
+    m_overlay->setVisible(vis);
 }

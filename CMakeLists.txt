@@ -66,6 +66,8 @@ else()
     dashdottrailoption.h dashdottrailoption.cpp
     contourtrailoption.h contourtrailoption.cpp
     contourtrendoption.h contourtrendoption.cpp
+    track.h track.cpp
+
   )
   # IOS uses static Runtimecore Framework
   if(IOS)

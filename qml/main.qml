@@ -189,18 +189,9 @@ Window {
         target: physicsBridge
 
         function onPositionChanged() {
-            // SAFETY CHECK: Ensure mapModel exists and a ship has actually been placed
-            // before we try to move it!
-            if (simView.mapModel && simView.mapModel.hasSelectedWatercraft) {
-                simView.mapModel.movingWatercraft(
-                    physicsBridge.shipX,
-                    physicsBridge.shipY,
-                    physicsBridge.shipHeading,
-                    physicsBridge.shipSpeed
-                )
-            } else {
-                console.log("Telemetry received, but no ship is placed yet to move.")
-            }
+            // Because of the 'Behavior' above, the animatedX/Y/Heading
+            // values will slide smoothly to the new coordinates.
+            simView.mapModel.movingWatercraft(physicsBridge.shipX,physicsBridge.shipY,physicsBridge.shipHeading,physicsBridge.shipSpeed)
         }
     }
     //NetworkBridge{
@@ -319,7 +310,19 @@ Window {
             id: trackingEditorDialog
             onApplyTrackingRequested: function(target, duration, period, timestamp, trackColor) {
                 console.log("qml: Applying Tracking Configuration -> Target:", target, "Duration:", duration, "Period:", period, "Timestamp Interval:", timestamp, "Color hex:", trackColor)
-
+                switch(target){
+                case "Plotting":
+                    simView.mapModel.setPlotting(period,duration,trackColor)
+                    simView.mapModel.setTimeStampDurationMinutes(timestamp)
+                    break;
+                case "Track":
+                    simView.mapModel.setTrack(period,duration,trackColor)
+                    break;
+                case "Trend":
+                    simView.mapModel.setTrend(period,duration,trackColor)
+                    break;
+                default:
+                }
                 // Connect parameters here directly to your custom C++ map view model hooks if applicable
                 // Example: simView.mapModel.setTrackingParameters(duration, period, timestamp, trackColor)
             }

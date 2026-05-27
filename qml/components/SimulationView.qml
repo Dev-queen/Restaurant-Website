@@ -122,7 +122,7 @@ Item {
 
                     Timer {
                         id: depthQueryTimer
-                        interval: 200 // Throttles processing overhead to 200ms windows
+                        interval: 50 // Throttles processing overhead to 200ms windows
                         repeat: false
                         property double screenX: 0
                         property double screenY: 0

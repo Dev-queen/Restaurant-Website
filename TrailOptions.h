@@ -19,5 +19,7 @@ public:
 
     // Clear all graphics
     virtual void clear() = 0;
+
+    virtual void setVisibilty(bool vis) = 0;
 };
 #endif // TRAILOPTIONS_H

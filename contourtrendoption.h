@@ -41,6 +41,7 @@ public:
     void setColor(QColor color)  { m_color   = color; }
     void setEnabled(bool enabled){ m_enabled = enabled; if (!enabled) clear(); }
 
+    void setVisibilty(bool vis);
     bool isEnabled() const { return m_enabled; }
 
 private:
@@ -54,7 +55,7 @@ private:
 
     int    m_steps   = 6;
     int    m_minutes = 3;
-    bool   m_enabled = false;
+    bool   m_enabled = true;
     QColor m_color   = QColor(0, 0, 0, 0);
 };
 

@@ -184,19 +184,41 @@ ScrollView {
 
                             // btn-1
                             Rectangle {
+                                id: plotVis
+                                property bool checked: true
                                 width: 50; height: 26; radius: 4
                                 color: btn1Mouse.containsMouse ? "#e2e8f0" : "#f1f5f9"
                                 border.color: "#cbd5e1"
                                 Text { text: "Btn-1"; anchors.centerIn: parent; font.pixelSize: 10; color: "#334155"; font.bold: true }
-                                MouseArea { id: btn1Mouse; anchors.fill: parent; hoverEnabled: true; onClicked: console.log("Btn-1 clicked for " + model.shipName) }
+                                MouseArea { id: btn1Mouse; anchors.fill: parent; hoverEnabled: true; onClicked: {
+                                        simView.mapModel.setVisibiltyPlot(plotVis.checked)
+                                        plotVis.checked = !(plotVis.checked)
+                                    } }
                             }
                             // btn-2
                             Rectangle {
+                                id: trackVis
+                                property bool checked: true
                                 width: 50; height: 26; radius: 4
                                 color: btn2Mouse.containsMouse ? "#e2e8f0" : "#f1f5f9"
                                 border.color: "#cbd5e1"
                                 Text { text: "Btn-2"; anchors.centerIn: parent; font.pixelSize: 10; color: "#334155"; font.bold: true }
-                                MouseArea { id: btn2Mouse; anchors.fill: parent; hoverEnabled: true; onClicked: console.log("Btn-2 clicked for " + model.shipName) }
+                                MouseArea { id: btn2Mouse; anchors.fill: parent; hoverEnabled: true; onClicked:{
+                                        simView.mapModel.setVisibiltyTrack(!(trackVis.checked))
+                                        trackVis.checked = !(trackVis.checked)
+                                    } }
+                            }
+                            Rectangle {
+                                id: trendVis
+                                property bool checked: true
+                                width: 50; height: 26; radius: 4
+                                color: btn3Mouse.containsMouse ? "#e2e8f0" : "#f1f5f9"
+                                border.color: "#cbd5e1"
+                                Text { text: "Btn-2"; anchors.centerIn: parent; font.pixelSize: 10; color: "#334155"; font.bold: true }
+                                MouseArea { id: btn3Mouse; anchors.fill: parent; hoverEnabled: true; onClicked: {
+                                    simView.mapModel.setVisibiltyTrend(!(trendVis.checked))
+                                        trendVis.checked = !(trendVis.checked)
+                                    } }
                             }
                         }
                     }

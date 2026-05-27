@@ -14,7 +14,7 @@ void DashDotTrailOption::initialize(GraphicsOverlay* overlay)
 
     SimpleLineSymbol* sym = new SimpleLineSymbol(
         SimpleLineSymbolStyle::DashDotDot,
-        QColor(255, 255, 255, 180), 4, nullptr);
+        m_color, 4, nullptr);
 
     m_lineGraphic = new Graphic(nullptr);
     m_lineGraphic->setSymbol(sym);
@@ -26,11 +26,6 @@ void DashDotTrailOption::addPoint(QPointF center, float /*headingDeg*/)
     if (!m_overlay || !m_lineGraphic) return;
 
     m_points.append(center);
-    if (m_points.size() > m_maxPoints)
-    {
-        qInfo() << "DashDot trail full — stopped at" << m_maxPoints;
-        return;
-    }
 
     if (m_points.size() >= 2)
     {
@@ -48,3 +43,8 @@ void DashDotTrailOption::clear()
         m_overlay->graphics()->clear();
     m_lineGraphic = nullptr;
 }
+void DashDotTrailOption::setVisibilty(bool vis){
+    m_overlay->setVisible(vis);
+}
+
+

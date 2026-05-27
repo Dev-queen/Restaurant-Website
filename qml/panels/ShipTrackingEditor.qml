@@ -19,15 +19,15 @@ Popup {
 
     // buffer
     property var targetData: {
-        "Main": { "duration": 30, "period": 10, "timestampIdx": 1, "color": "#ef4444" },
-        "Target 1": { "duration": 30, "period": 10, "timestampIdx": 1, "color": "#ef4444" },
-        "Target 2": { "duration": 30, "period": 10, "timestampIdx": 1, "color": "#ef4444" }
+        "Plotting": { "duration": 30, "period": 10, "timestampIdx": 1, "color": "#ef4444" },
+        "Track": { "duration": 30, "period": 10, "timestampIdx": 1, "color": "#ef4444" },
+        "Trend": { "duration": 30, "period": 10, "timestampIdx": 1, "color": "#ef4444" }
     }
 
     // Initialize UI when opening
     onOpened: {
-        activeTarget = "Main"
-        let data = targetData["Main"]
+        activeTarget = "Plotting"
+        let data = targetData["Plotting"]
         durationSpin.value = data.duration
         periodSpin.value = data.period
         timestampCombo.currentIndex = data.timestampIdx
@@ -116,7 +116,7 @@ Popup {
                     spacing: 0
 
                     Repeater {
-                        model: ["Main", "Target 1", "Target 2"]
+                        model: ["Plotting", "Track", "Trend"]
                         delegate: Rectangle {
                             Layout.fillWidth: true
                             Layout.fillHeight: true

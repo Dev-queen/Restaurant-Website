@@ -28,11 +28,6 @@ void ContourTrendOption::update(QPointF currentPos,
     // ── Wipe every frame — trend is always recalculated from scratch ──────
     clear();
     // ── DIAGNOSTIC LOGS ──────────────────────────────────────────────────
-    qInfo() << "--- Trend Update Debug ---";
-    qInfo() << "m_enabled:" << m_enabled;
-    qInfo() << "m_overlay valid:" << (m_overlay != nullptr);
-    qInfo() << "m_ship valid:" << (m_ship != nullptr);
-    qInfo() << "speedMs passed:" << speedMs;
     // ─────────────────────────────────────────────────────────────────────
     if (!m_enabled || !m_overlay || !m_ship) return;
     if (speedMs < 0.01) return;  // ship not moving — no trend
@@ -70,7 +65,6 @@ void ContourTrendOption::update(QPointF currentPos,
         // ── Label at midpoint and final step ─────────────────────────────
         if (i == m_steps || i == m_steps / 2)
             addLabel(futurePos, headingDeg, t);
-        qInfo() << "Trend Step" << i << "calculated at -> Lon:" << futureLon << "Lat:" << futureLat;
     }
 
 }
@@ -131,7 +125,7 @@ void ContourTrendOption::addLabel(QPointF pos,
 
     TextSymbol* text = new TextSymbol(nullptr);
     text->setText(labelText);
-    text->setColor(QColor(0, 220, 255));
+    text->setColor(QColor(66, 245, 176));
     text->setSize(11.0f);
     text->setHorizontalAlignment(HorizontalAlignment::Left);
     text->setVerticalAlignment(VerticalAlignment::Middle);
@@ -155,3 +149,7 @@ void ContourTrendOption::clear()
     }
     m_graphics.clear();
 }
+void ContourTrendOption::setVisibilty(bool vis){
+    m_overlay->setVisible(vis);
+}
+

@@ -13,6 +13,9 @@ class MapQuickView;
 #include "watercraft.h"
 #include <QFileInfo>
 #include "TrailOptions.h"
+#include "DashDotTrailOption.h"
+#include "contourtrailoption.h"
+#include "track.h"
 #include "contourtrendoption.h"
 Q_MOC_INCLUDE("MapQuickView.h")
 
@@ -28,8 +31,6 @@ class Display_s57_chart : public QObject
     Q_PROPERTY(Watercraft* primaryShip READ primaryShip WRITE setPrimaryShip NOTIFY primaryShipChanged FINAL)
     Q_PROPERTY(bool cameraLock READ cameraLock WRITE setCameraLock NOTIFY cameraSettingsChanged FINAL)
     Q_PROPERTY(double currentMapScale READ currentMapScale NOTIFY mapScaleChanged)
-    Q_PROPERTY(int trailPeriodSeconds READ trailPeriodSeconds WRITE setTrailPeriodSeconds NOTIFY trailSettingsChanged)
-    Q_PROPERTY(int trailDurationMinutes READ trailDurationMinutes WRITE setTrailDurationMinutes NOTIFY trailSettingsChanged)
     Q_PROPERTY(bool erblActive READ erblActive NOTIFY erblActiveChanged FINAL)
     Q_PROPERTY(bool erblOriginSet READ erblOriginSet NOTIFY erblOriginSetChanged FINAL)
     Q_PROPERTY(bool centerModeActive READ centerModeActive WRITE setCenterModeActive NOTIFY centerModeActiveChanged)
@@ -92,12 +93,16 @@ public:
     // ── Trend options ──────────────────────────────────────────────
     Q_INVOKABLE void setTrendSteps(int steps);
     Q_INVOKABLE void setTrendMinutes(int minutes);
-    Q_INVOKABLE void setTrendEnabled(bool enabled);
+    Q_INVOKABLE void setTrend(int steps,int minutes,QColor);
+    Q_INVOKABLE void setVisibiltyTrend(bool vis);
     // ── Trailer options ──────────────────────────────────────────────
-    Q_INVOKABLE void setTrailPeriodSeconds(int seconds);
-    Q_INVOKABLE void setTrailDurationMinutes(int minutes);
-    Q_INVOKABLE void clearTrail();
-    void activateTrailStrategy(int option);
+    Q_INVOKABLE void setPlotting(int newPlottingPeriodSeconds,int newPlottingDurationMinutes,QColor color);
+    Q_INVOKABLE void setTrack(int newTrackPeriodSeconds,int newTrackDurationMinutes,QColor color);
+    Q_INVOKABLE void setTimeStampDurationMinutes(double newTimeStampDurationMinutes);
+    Q_INVOKABLE void setVisibiltyPlot(bool vis);
+    Q_INVOKABLE void setVisibiltyTrack(bool vis);
+    // Q_INVOKABLE void clearTrail();
+    // void activateTrailStrategy(int option);
     int trailPeriodSeconds() const { return m_trailPeriodSeconds; }
     int trailDurationMinutes() const { return m_trailDurationMinutes; }
     // ── Main Watercraft ──────────────────────────────────────────────
@@ -188,10 +193,18 @@ private:
     // Timestamp labels
     Esri::ArcGISRuntime::GraphicsOverlay* m_trailLabelOverlay = nullptr;
     QList<Esri::ArcGISRuntime::Graphic*>  m_trailLabelGraphics;
-    void recalculateTrailSettings();
-    void addTimestampLabel(QPointF location, float headingDeg, double elapsedSeconds);
+    // void recalculateTrailSettings();
+    // void addTimestampLabel(QPointF location, float headingDeg, double elapsedSeconds);
     Esri::ArcGISRuntime::GraphicsOverlay* m_trailerOverlay = nullptr;
     std::unique_ptr<TrailOptions>        m_trailStrategy;
+
+    Track* m_shipTracker = nullptr;
+
+    Esri::ArcGISRuntime::GraphicsOverlay* m_trailerOverlayContour = nullptr;
+    Esri::ArcGISRuntime::GraphicsOverlay* m_trailerOverlayDashDotted = nullptr;
+    DashDotTrailOption*       m_trailStrategyContour = nullptr;
+    ContourTrendOption*       m_trailStrategyDashDotted = nullptr;
+
     QPointF                               m_lastTrailPoint;
     int                                   m_currentTrail = 0;
     //───────────────Trend───────────────

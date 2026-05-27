@@ -56,8 +56,6 @@ Display_s57_chart::Display_s57_chart(QObject *parent)
     : QObject(parent)
     , m_map(new Map(this))
 {
-    m_trailDurationMinutes = 1;
-    m_trailPeriodSeconds = 30;
     QString appDir = QCoreApplication::applicationDirPath();
     QString resourcePath = QString(PROJECT_SOURCE_DIR) + "/ArcGIS_Maps_SDK_Qt_200.8.1/qt200.8.1/resources/hydrography";
     QString sencdataPath = QString(PROJECT_SOURCE_DIR) + "/senc_cache/";
@@ -456,11 +454,6 @@ void Display_s57_chart::startPlacingWatercraft(const QString& shipName,const QCo
         m_watercraftOverlay = new GraphicsOverlay(this);
         m_mapView->graphicsOverlays()->append(m_watercraftOverlay);
     }
-    if(!m_trailerOverlay)
-    {
-        m_trailerOverlay = new GraphicsOverlay(this);
-        m_mapView->graphicsOverlays()->insert(0,m_trailerOverlay);
-    }
     m_pendingWatercraft = new Watercraft(m_watercraftOverlay, this);
     m_pendingWatercraft->setName(shipName);
     m_pendingWatercraft->setColor(color);
@@ -491,22 +484,8 @@ void Display_s57_chart::updatePlacingShip(double screenX, double screenY)
     QPointF geo = screenToLocation(screenX, screenY);
     m_pendingWatercraft->placeObject(geo);
     m_watercrafts.append(m_pendingWatercraft);
-    setPrimaryShip(m_pendingWatercraft);
     m_pendingWatercraft = nullptr;
     m_placingWatercraft = false;
-    if (!m_trendOverlay)
-    {
-        m_trendOverlay = new GraphicsOverlay(this);
-        m_mapView->graphicsOverlays()->append(m_trendOverlay);
-    }
-    if (m_trend)
-    {
-        delete m_trend; // Wipe any old, stale configurations out of RAM
-    }
-    m_trend = new ContourTrendOption(m_primaryShip, 2, 5, QColor(255, 255, 255, 120));
-    m_trend->initialize(m_trendOverlay);
-    m_trend->setEnabled(true);
-    qInfo() << "🚢 Trend predictor successfully initialized for your new primary vessel.";
     emit placingWatercraftChanged();
 }
 // ── Select watercraft ─────────────────────────────────────────────────────────
@@ -560,6 +539,32 @@ void Display_s57_chart::makeMainShip(QString watercraftName)
             break;
         }
     }
+    if(!m_trailerOverlayContour)
+    {
+        m_trailerOverlayContour = new GraphicsOverlay(this);
+        m_mapView->graphicsOverlays()->insert(0,m_trailerOverlayContour);
+    }
+    if(!m_trailerOverlayDashDotted)
+    {
+        m_trailerOverlayDashDotted = new GraphicsOverlay(this);
+        m_mapView->graphicsOverlays()->insert(0,m_trailerOverlayDashDotted);
+    }
+    if (!m_trendOverlay)
+    {
+        m_trendOverlay = new GraphicsOverlay(this);
+        m_mapView->graphicsOverlays()->append(m_trendOverlay);
+    }
+    if (m_trend)
+    {
+        delete m_trend; // Wipe any old, stale configurations out of RAM
+    }
+    if (m_shipTracker) {
+        delete m_shipTracker;
+    }
+    m_shipTracker = new Track(m_trailerOverlayDashDotted,m_trailerOverlayContour,m_primaryShip,m_mapView);
+    m_trend = new ContourTrendOption(m_primaryShip, 2, 5, QColor(255, 255, 255, 120));
+    m_trend->initialize(m_trendOverlay);
+    m_trend->setEnabled(true);
 }
 Watercraft *Display_s57_chart::primaryShip() const
 {
@@ -577,7 +582,6 @@ void Display_s57_chart::movingWatercraft(double x, double y, double heading,doub
 {
     // --- ADD THIS SAFETY GUARD ---
     if (!m_mapView || !m_primaryShip) {
-        qWarning() << "Ignored movement: Map is not ready or Primary Ship has not been placed yet.";
         return;
     }
     // -----------------------------
@@ -593,35 +597,38 @@ void Display_s57_chart::movingWatercraft(double x, double y, double heading,doub
     m_primaryShip->moveObject(QPointF(newLon, newLat));
     m_primaryShip->rotateObject(QPointF(heading, 0));
 
-    m_elapsedSeconds      += dT;
-    m_totalElapsedSeconds += dT;
+    // // ── Switch trail strategy if changed ─────────────────────────────────────
+    // int option = m_primaryShip->trailerOption();
+    // if (option != m_currentTrail)
+    //     activateTrailStrategy(option);
 
-    // ── Switch trail strategy if changed ─────────────────────────────────────
-    int option = m_primaryShip->trailerOption();
-    if (option != m_currentTrail)
-        activateTrailStrategy(option);
+    // double maxDurationSeconds = m_trailDurationMinutes * 60.0;
+    // if (m_trailStrategy && m_trailerOverlay &&
+    //     m_elapsedSeconds >= m_trailPeriodSeconds)
+    // {
+    //     // 2. GUARD: Only drop graphics if we are still within the session window
+    //     if (m_totalElapsedSeconds <= maxDurationSeconds)
+    //     {
+    //         m_trailStrategy->addPoint(QPointF(newLon, newLat), heading);
+    //         addTimestampLabel(QPointF(newLon, newLat), heading, m_totalElapsedSeconds);
+    //     }
+    //     else
+    //     {
+    //         // Optional: Log once when it finishes recording
+    //         static bool loggedDone = false;
+    //         if (!loggedDone) {
 
-    double maxDurationSeconds = m_trailDurationMinutes * 60.0;
-    if (m_trailStrategy && m_trailerOverlay &&
-        m_elapsedSeconds >= m_trailPeriodSeconds)
-    {
-        // 2. GUARD: Only drop graphics if we are still within the session window
-        if (m_totalElapsedSeconds <= maxDurationSeconds)
-        {
-            m_trailStrategy->addPoint(QPointF(newLon, newLat), heading);
-            addTimestampLabel(QPointF(newLon, newLat), heading, m_totalElapsedSeconds);
-        }
-        else
-        {
-            // Optional: Log once when it finishes recording
-            static bool loggedDone = false;
-            if (!loggedDone) {
+    //             loggedDone = true;
+    //         }
+    //     }
 
-                loggedDone = true;
-            }
-        }
+    //     m_elapsedSeconds -= m_trailPeriodSeconds;
+    // }
 
-        m_elapsedSeconds -= m_trailPeriodSeconds;
+    if (m_shipTracker) {
+        // You will want to expose a public update position method inside your Track class
+        // to handle the incoming tick offsets cleanly:
+        m_shipTracker->updateTrackPosition(QPointF(newLon, newLat), heading);
     }
     if (m_trend){
         QPointF shipTipPos = m_primaryShip->getOffsetPoint(QPointF(newLon, newLat), heading, 75.0, 0.0);
@@ -633,134 +640,46 @@ void Display_s57_chart::movingWatercraft(double x, double y, double heading,doub
     emit primaryShipChanged();
 }
 // ── Trailer ──────────────────────────────────────────────────────────────────────
-void Display_s57_chart::setTrailPeriodSeconds(int seconds)
+void Display_s57_chart::setPlotting(int newPlottingPeriodSeconds,int newPlottingDurationMinutes,QColor color)
 {
-    m_trailPeriodSeconds = qBound(1, seconds, 240);
-    recalculateTrailSettings();
+    m_shipTracker->setPlotting(qBound(1, newPlottingPeriodSeconds, 240),qBound(1, newPlottingDurationMinutes, 120),color);
+    // m_shipTracker->recalculateTrailSettings();
     emit trailSettingsChanged();
 }
 
-void Display_s57_chart::setTrailDurationMinutes(int minutes)
+void Display_s57_chart::setTrack(int newTrackPeriodSeconds,int newTrackDurationMinutes,QColor color)
 {
-    m_trailDurationMinutes = qBound(1, minutes, 120);
-    recalculateTrailSettings();
+    m_shipTracker->setTrack(qBound(1, newTrackPeriodSeconds, 240),qBound(1, newTrackDurationMinutes, 120),color);
     emit trailSettingsChanged();
 }
+void Display_s57_chart::setTimeStampDurationMinutes(double newTimeStampDurationMinutes){
 
-void Display_s57_chart::recalculateTrailSettings()
-{
-    // Number of contours = duration(seconds) / period
-    int durationSeconds = m_trailDurationMinutes * 60;
-    m_trailMaxStamps    = durationSeconds / m_trailPeriodSeconds;
-    qInfo() << "Trail: period=" << m_trailPeriodSeconds
-            << "s  duration=" << m_trailDurationMinutes
-            << "min  maxStamps=" << m_trailMaxStamps;
+    m_shipTracker->setTimeStampDurationMinutes(newTimeStampDurationMinutes);
 }
-void Display_s57_chart::activateTrailStrategy(int option)
-{
-    if (m_trailStrategy)
-        m_trailStrategy->clear();
-
-    m_currentTrail        = option;
-    m_elapsedSeconds      = 0.0;
-    m_totalElapsedSeconds = 0.0;  // ← reset here too
-    m_lastTrailPoint      = QPointF(0, 0);
-
-    // ← always recalculate before creating strategy
-    recalculateTrailSettings();
-
-    qInfo() << "Activating trail strategy:" << option
-            << "maxStamps:" << m_trailMaxStamps
-            << "overlay:" << (m_trailerOverlay ? "ok" : "NULL");  // debug
-
-    if (!m_trailerOverlay)
-    {
-        qWarning() << "Trail overlay is null — cannot activate strategy";
-        return;
-    }
-
-    switch (option)
-    {
-    case 1:
-        m_trailStrategy = std::make_unique<DotTrailOption>(
-            m_trailMaxStamps, QColor(255, 255, 255, 180));
-        break;
-    case 2:
-        m_trailStrategy = std::make_unique<DashDotTrailOption>(
-            m_trailMaxStamps);
-        break;
-    case 3:
-        m_trailStrategy = std::make_unique<ContourTrailOption>(
-            m_primaryShip, m_trailMaxStamps);
-        break;
-    default:
-        m_trailStrategy = nullptr;
-        return;
-    }
-
-    m_trailStrategy->initialize(m_trailerOverlay);
-
-    qInfo() << "Trail strategy activated successfully";
+void Display_s57_chart:: setVisibiltyPlot(bool vis){
+    m_trailerOverlayDashDotted->setVisible(vis);
+    emit trailSettingsChanged();
 }
-void Display_s57_chart::addTimestampLabel(QPointF location, float headingDeg,
-                                          double elapsedSeconds)
-{
-    // Show label at 0, 30s, 1min, 2min, 5min, 10min intervals
-    QString labelText = QTime::currentTime().toString("hh:mm:ss");
-    bool shouldLabel = false;
-
-    // Create label overlay if needed
-    if (!m_trailLabelOverlay)
-    {
-        m_trailLabelOverlay = new GraphicsOverlay(this);
-        m_mapView->graphicsOverlays()->append(m_trailLabelOverlay);
-    }
-
-    // Offset label slightly to the side of the ship
-    QPointF labelPos = m_primaryShip->getOffsetPoint(
-        location, headingDeg, 0, 80);  // 80m to starboard
-
-    Point labelPoint(labelPos.x(), labelPos.y(), SpatialReference::wgs84());
-
-    TextSymbol* text = new TextSymbol(this);
-    text->setText(labelText);
-    text->setColor(QColor(255, 220, 0));   // yellow
-    text->setSize(12.0f);
-    text->setHorizontalAlignment(HorizontalAlignment::Left);
-    text->setVerticalAlignment(VerticalAlignment::Middle);
-
-    Graphic* labelGraphic = new Graphic(this);
-    labelGraphic->setGeometry(labelPoint);
-    labelGraphic->setSymbol(text);
-    m_trailLabelOverlay->graphics()->append(labelGraphic);
-    m_trailLabelGraphics.append(labelGraphic);
-
-    if (m_trailLabelGraphics.size() > m_trailMaxStamps)
-    {
-        Graphic* oldestLabel = m_trailLabelGraphics.takeFirst();
-        m_trailLabelOverlay->graphics()->removeOne(oldestLabel);
-        delete oldestLabel; // Safely free up the pointer resource
-    }
-}
-
-void Display_s57_chart::clearTrail()
-{
-    if (m_trailStrategy)
-        m_trailStrategy->clear();
-
-    if (m_trailLabelOverlay)
-        m_trailLabelOverlay->graphics()->clear();
-
-    m_trailLabelGraphics.clear();
-    m_elapsedSeconds      = 0.0;
-    m_totalElapsedSeconds = 0.0;
-    m_lastTrailPoint      = QPointF(0, 0);
+void Display_s57_chart:: setVisibiltyTrack(bool vis){
+    m_trailerOverlayContour->setVisible(vis);
+    emit trailSettingsChanged();
 }
 // ── Trend ──────────────────────────────────────────────────────────────────────
-void Display_s57_chart::setTrendEnabled(bool enabled)
+void Display_s57_chart::setVisibiltyTrend(bool vis){
+    m_trend->setVisibilty(vis);
+    emit trailSettingsChanged();
+}
+void Display_s57_chart::setTrend(int steps,int minutes,QColor color)
 {
-    if (m_trend) m_trend->setEnabled(enabled);
-    emit trendChanged();
+    if (m_trend)
+    {
+        delete m_trend; // Wipe any old, stale configurations out of RAM
+    }
+    m_trendOverlay->graphics()->clear();
+    m_trend = new ContourTrendOption(m_primaryShip, 2, 5, color);
+    m_trend->setMinutes(minutes);
+    m_trend->setSteps(steps);
+    m_trend->initialize(m_trendOverlay);
 }
 
 void Display_s57_chart::setTrendMinutes(int minutes)
